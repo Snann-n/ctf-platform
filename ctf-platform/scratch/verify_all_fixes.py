@@ -57,12 +57,12 @@ def test_fixes():
     else:
         print("[PASS] Item 6: 'LOST HALF • OFFICIAL CTF ARENA' removed from hero.")
 
-    # 7. Tournament Statistics
-    if "Tournament Statistics" in home_text and "Live Strip" in home_text:
-        print("[PASS] Item 7: Tournament Statistics live strip present.")
-    else:
-        print("[FAIL] Item 7: Tournament Statistics missing.")
+    # 7. Tournament Statistics (Removed per user request)
+    if "Tournament Statistics" in home_text or "Live Strip" in home_text:
+        print("[FAIL] Item 7: Tournament Statistics still found on homepage!")
         all_passed = False
+    else:
+        print("[PASS] Item 7: Tournament Statistics cleanly removed from homepage.")
 
     # 8. FAQ 2-3 players
     if "2–3 players" in home_text or "2-3 players" in home_text:

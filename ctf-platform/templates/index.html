@@ -80,25 +80,6 @@
   </ol>
 </section>
 
-<section class="home-live home-section" aria-labelledby="live-title" data-live-stats-url="{{ url_for('api_live_stats') }}">
-  <p class="eyebrow">Tournament Statistics</p>
-  <h2 id="live-title">Live Strip</h2>
-  <p class="muted" id="live-stats-status" role="status">Updates every 30 seconds.</p>
-  <div class="live-grid">
-    <div class="live-panel"><h3>Registered {{ 'teams' if team_mode else 'players' }}</h3><strong id="stat-operators">{{ stats.teams if team_mode else stats.players }}</strong></div>
-    <div class="live-panel"><h3>Captured flags</h3><strong id="stat-flags">{{ stats.solves }}</strong></div>
-    <div class="live-panel"><h3>Stones mounted</h3><strong id="stat-stones">{{ stats.stones_mounted|default('&mdash;'|safe) }}</strong></div>
-    <div class="live-panel live-leaders">
-      <h3>Top 3 {{ 'teams' if team_mode else 'players' }}</h3>
-      <ol id="live-top-three" data-visible="{{ 'true' if scoreboard_visible or (me and me.is_admin) else 'false' }}">
-        <li class="muted">{{ 'Loading standings…' if scoreboard_visible or (me and me.is_admin) else 'Standings are hidden.' }}</li>
-      </ol>
-      {% if scoreboard_visible or (me and me.is_admin) %}<a href="{{ url_for('scoreboard') }}">View scoreboard &rarr;</a>{% endif %}
-    </div>
-  </div>
-  <noscript><p class="muted">Enable JavaScript for live totals and standings.</p></noscript>
-</section>
-
 <section id="rules" class="home-rules" aria-labelledby="rules-title">
   <div>
     <p class="eyebrow">Tournament Guidelines</p>
