@@ -59,6 +59,80 @@
       <p class="hint">When off, players lose the scoreboard link and cannot open standings. Admins still get a preview.</p>
 
       <div class="divider"></div>
+      <h2 class="section-title">Tournament Schedule</h2>
+      <label for="event_start">Tournament Start (ISO / UTC)</label>
+      <input id="event_start" name="event_start" type="text" value="{{ event_start|default('') }}" placeholder="2026-11-15T09:00:00Z">
+      <p class="hint">Countdown on the home page counts down to this kickoff time.</p>
+
+      <label for="event_end">Tournament End (ISO / UTC)</label>
+      <input id="event_end" name="event_end" type="text" value="{{ event_end|default('') }}" placeholder="2026-11-15T21:00:00Z">
+      <p class="hint">Arena conclusion time.</p>
+
+      <label class="check">
+        <input type="checkbox" name="event_frozen" value="1" {% if event_frozen %}checked{% endif %}>
+        Freeze scoreboard
+      </label>
+      <p class="hint">Freezes public standings near the end of the competition.</p>
+
+      <div class="divider"></div>
+      <h2 class="section-title">Infinity Stone Unlocking Criteria</h2>
+      <p class="hint">Minimum number of solved challenges in a sector required to claim and mount its Infinity Stone onto the Nano Gauntlet. You can specify a custom requirement for each stone in the matrix below to match challenge difficulty and distribution.</p>
+      <div style="margin-top: 0.75rem; margin-bottom: 0.5rem;">
+        <label for="stone_solves_required" style="font-weight: 600;">Global Fallback Solves</label>
+        <div style="display: flex; align-items: center; gap: 10px; margin-top: 0.35rem;">
+          <input id="stone_solves_required" name="stone_solves_required" type="number" min="1" max="20" required value="{{ stone_solves_required|default(3) }}" class="mono" style="max-width: 120px; font-weight: 700;">
+          <span class="muted mono" style="font-size: 0.85rem;">solves (default fallback if an individual stone has no value set)</span>
+        </div>
+      </div>
+      <p class="hint">Live player progress, the Nano Gauntlet sockets, and the scoreboard update immediately upon saving.</p>
+
+      <div class="divider"></div>
+      <h2 class="section-title">Infinity Stone & Sector Matrix</h2>
+      <p class="hint">Set individual challenge completion requirements per stone, and configure sector visibility (Live, Scheduled drop, or Locked).</p>
+
+      <div class="sector-release-table-wrap">
+        <table class="data-table sector-matrix-table">
+          <thead>
+            <tr>
+              <th>Sector / Stone</th>
+              <th style="min-width: 140px;">Required Solves</th>
+              <th>Visibility State</th>
+              <th>Scheduled Release Time (UTC)</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for sec in sector_matrix %}
+            <tr>
+              <td>
+                <div class="sector-matrix-name" style="--stone: {{ sec.color }};">
+                  <span class="sector-matrix-dot" aria-hidden="true"></span>
+                  <strong>{{ sec.name }} Stone</strong>
+                  <span class="sector-matrix-cat muted mono">({{ sec.cat }})</span>
+                </div>
+              </td>
+              <td>
+                <div style="display: flex; align-items: center; gap: 8px;">
+                  <input type="number" name="stone_{{ sec.key }}_required" value="{{ sec.required }}" min="1" max="50" required class="mono" style="max-width: 75px; font-weight: 700; text-align: center; padding: 0.35rem 0.4rem;">
+                  <span class="muted mono" style="font-size: 0.8rem;">solves</span>
+                </div>
+              </td>
+              <td>
+                <select name="sector_{{ sec.key }}_state" class="sector-state-select mono">
+                  <option value="live" {% if sec.state == 'live' %}selected{% endif %}>🟢 Live (Available Now)</option>
+                  <option value="scheduled" {% if sec.state == 'scheduled' %}selected{% endif %}>🟡 Scheduled (Drops at Time)</option>
+                  <option value="locked" {% if sec.state == 'locked' %}selected{% endif %}>🔴 Locked (Hidden from Players)</option>
+                </select>
+              </td>
+              <td>
+                <input type="text" name="sector_{{ sec.key }}_release" value="{{ sec.release }}" placeholder="2026-11-15T12:00:00Z" class="mono sector-release-input" title="ISO 8601 release timestamp">
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+
+      <div class="divider"></div>
       <h2 class="section-title">Accent theme</h2>
       <p class="hint">Pick the colour language for buttons, highlights, score cells and the arena glow.</p>
       <div class="theme-grid" role="radiogroup" aria-label="Accent theme">

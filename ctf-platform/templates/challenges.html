@@ -1,165 +1,750 @@
 {% extends "base.html" %}
 {% block title %}Challenges · {{ platform_name }}{% endblock %}
-{% block content %}
-<section class="page-head">
-  <div>
-    <p class="eyebrow">Arena</p>
-    <h1>Challenges</h1>
-    <p class="muted page-sub">Pick a target, dig in, and capture the flag.</p>
-  </div>
-  <div class="score-pill">
-    <span class="score-label">{{ 'Team score' if team_mode else 'Your score' }}</span>
-    <b id="score">{{ score }}</b>
-    <span class="score-unit">pts</span>
-  </div>
-</section>
+{% block bodyclass %}arena-page-v2{% endblock %}
 
-{% if team_mode %}
-  {% if my_team %}
-  <div class="team-strip panel">
-    <div class="team-strip-main">
-      <span class="tag on"><span class="live-dot" aria-hidden="true"></span> Team mode</span>
-      <span class="muted">Scoring for <b>{{ my_team.name }}</b> · {{ my_team.member_count }} member{{ '' if my_team.member_count == 1 else 's' }}</span>
+{% block ambient_bg %}
+  <img class="ambient-portal-img challenges-tactical-bg" src="{{ url_for('static', filename='img/challenges_quantum_platform_bg.jpg') }}" alt="" />
+  <div class="challenges-tactical-overlay" aria-hidden="true"></div>
+{% endblock %}
+
+{% block content %}
+
+<div class="arena-v2-container">
+  <!-- TOP HUD STATUS STRIP -->
+  <header class="arena-telemetry-hud" aria-label="Status">
+    <!-- Bay 1: Operational Status & Player -->
+    <div class="hud-bay hud-bay-identity">
+      <div class="hud-tag-group">
+        <span class="hud-status-chip mono">
+          <span class="hud-chip-dot" aria-hidden="true"></span>
+          <span class="hud-chip-text">CHALLENGES LIVE</span>
+        </span>
+        <span class="hud-mission-code mono">LH-2026</span>
+      </div>
+      <div class="hud-operator-readout mono">
+        <span class="hud-kicker">PLAYER</span>
+        <span class="hud-callsign">{{ me.username }}</span>
+        {% if team_mode and my_team %}
+        <span class="hud-divider" aria-hidden="true">/</span>
+        <span class="hud-team-tag">{{ my_team.name }}</span>
+        {% endif %}
+      </div>
     </div>
-    <a class="btn small ghost" href="{{ url_for('team_home') }}">Manage team</a>
-  </div>
-  {% else %}
-  <div class="notice">
-    <span class="notice-icon" aria-hidden="true">&#9888;</span>
-    <div>
-      <b>Team mode is active.</b>
-      <span class="muted">Create or join a team before submitting flags. Team scores are combined automatically.</span>
-      <a href="{{ url_for('team_home') }}">Set up your team</a>
+
+    <!-- Bay 2: Gauntlet Synchronization Matrix -->
+    <div class="hud-bay hud-bay-gauntlet" title="{{ stones_collected }} of 6 Infinity Stones collected">
+      <div class="hud-gauntlet-header mono">
+        <span class="hud-kicker">STONES</span>
+        <span class="hud-gauntlet-ratio"><span id="stones-count">{{ stones_collected }}</span><span class="hud-dim"> / 6</span></span>
+      </div>
+      <div class="sync-pips" aria-hidden="true">
+        {% for s in stones %}
+        <span class="sync-pip{% if s.unlocked %} is-active{% endif %}" style="--stone: {{ s.color }}" title="{{ s.name }}: {{ 'Unlocked' if s.unlocked else 'Locked' }}"></span>
+        {% endfor %}
+      </div>
     </div>
+
+    <!-- Bay 3: Score, Rank & UTC Clock -->
+    <div class="hud-bay hud-bay-metrics mono">
+      <div class="hud-metric-item">
+        <span class="hud-kicker">SCORE</span>
+        <span class="hud-value hud-value-score"><b id="score">{{ score }}</b> <span class="hud-unit">PTS</span></span>
+      </div>
+      {% if rank %}
+      <div class="hud-metric-item">
+        <span class="hud-kicker">RANK</span>
+        <span class="hud-value hud-value-rank">#{{ rank }}</span>
+      </div>
+      {% endif %}
+      <div class="hud-metric-item hud-time-item">
+        <span class="hud-kicker">UTC</span>
+        <time id="event-clock" class="hud-value hud-clock" aria-label="Event clock, UTC"></time>
+      </div>
+    </div>
+  </header>
+
+  {% if team_mode and not my_team and not me.is_admin %}
+  <div class="team-alert-banner mono" role="alert">
+    <div class="team-alert-content">
+      <span class="team-alert-icon" aria-hidden="true">⚠️</span>
+      <span class="team-alert-text"><strong>Team Mode Active:</strong> You have not joined a team yet. Create or join a team to compete and earn points.</span>
+    </div>
+    <a href="/team" class="team-alert-action mono">MANAGE TEAM →</a>
   </div>
   {% endif %}
-{% endif %}
 
-{% include "_stones.html" %}
+  <!-- TOP STAGE: CATEGORIES + GAUNTLET (SIDE BY SIDE) -->
+  <div class="arena-stage-top">
+    
+    <!-- REGION 1 (LEFT): Category List & Filters -->
+    <aside class="arena-sidebar-sectors" aria-label="Categories and Filters">
+      <div class="sidebar-head">
+        <div class="sidebar-title-row">
+          <h2 class="sidebar-title mono">CATEGORIES</h2>
+          <span class="sidebar-status-tag mono">6 STONES</span>
+        </div>
+        <p class="sidebar-subtitle">Solve the required challenges in each category to unlock its stone.</p>
+      </div>
 
-{% if groups %}
-<div class="toolbar">
-  <div class="search-field">
-    <span class="search-icon" aria-hidden="true">&#9906;</span>
-    <input id="challenge-search" type="search" placeholder="Search challenges…" aria-label="Search challenges" autocomplete="off">
+      <!-- Quick Reset Filter Button -->
+      <button type="button" class="sector-card sector-card-all is-active" data-cat="all" aria-pressed="true">
+        <div class="sector-card-left">
+          <span class="sector-glyph-all" aria-hidden="true">✦</span>
+          <div class="sector-meta">
+            <span class="sector-code mono">ALL CATEGORIES</span>
+          </div>
+        </div>
+        <span class="sector-count-badge mono">{{ groups.values()|map('length')|sum }} CHALLENGES</span>
+      </button>
+
+      <!-- 6 Interactive Sector Cards -->
+      <div class="sector-cards-list" role="group" aria-label="Filter by stone category">
+        {% for s in stones %}
+        {% set cat = s.cat %}
+        {% set items = groups.get(cat, []) %}
+        {% set solved_in_cat = items | selectattr('id', 'in', solved) | list | length %}
+        {% set total_in_cat = items | length %}
+        {% set is_sec = s.unlocked %}
+        {% set pct = ([s.solved, s.required]|min / s.required * 100) if s.required else 0 %}
+        {% set sec_info = sector_states.get(s.key, {'state': 'live', 'release': None, 'release_str': ''}) %}
+        {% set sec_state = sec_info.state %}
+        {% set sec_locked = (sec_state == 'locked' and not me.is_admin) %}
+        {% set sec_scheduled = (sec_state == 'scheduled' and not me.is_admin) %}
+
+        <button type="button" class="sector-card{% if is_sec %} is-secured{% elif sec_locked %} is-locked{% elif sec_scheduled %} is-scheduled{% endif %}" 
+                data-cat="{{ s.cat }}" 
+                data-stone="{{ s.key }}" 
+                aria-pressed="false"
+                style="--stone: {{ s.color }}; --stone-rgb: {{ s.rgb }};">
+          <div class="sector-card-top">
+            <span class="sector-gem-icon">
+              <img src="{{ url_for('static', filename='img/gem_' ~ s.key ~ '_photoreal.png') }}" width="22" height="22" alt="" loading="lazy">
+            </span>
+            <div class="sector-meta">
+              <span class="sector-code mono">{{ s.name|upper }} STONE</span>
+            </div>
+            <span class="sector-state-pill mono">
+              {% if is_sec %}
+              <svg viewBox="0 0 16 16" width="11" height="11" fill="currentColor" aria-hidden="true"><path d="M12.736 3.97a.733.733 0 0 1 1.047 0c.286.289.29.756.01 1.05L7.88 12.01a.733.733 0 0 1-1.065.02L3.217 8.384a.757.757 0 0 1 0-1.06.733.733 0 0 1 1.047 0l3.052 3.093 5.4-6.425a.247.247 0 0 1 .02-.022z"/></svg>
+              UNLOCKED
+              {% elif sec_locked %}
+              LOCKED
+              {% elif sec_scheduled %}
+              SOON
+              {% else %}
+              {{ s.solved }} / {{ s.required }}
+              {% endif %}
+            </span>
+          </div>
+
+          <!-- Progress Bar -->
+          <div class="sector-progress-track" aria-hidden="true">
+            <div class="sector-progress-fill" style="width: {{ pct }}%;"></div>
+          </div>
+        </button>
+        {% endfor %}
+      </div>
+    </aside>
+
+    <!-- REGION 2 (CENTER): Interactive Nano Gauntlet -->
+    <section class="arena-center-gauntlet" aria-label="Infinity Gauntlet">
+      <div class="gauntlet-station-header">
+        <h2 class="station-title mono">INFINITY GAUNTLET</h2>
+        <span class="station-status mono">
+          <span class="status-live-pip" aria-hidden="true"></span>
+          LIVE PROGRESS
+        </span>
+      </div>
+
+      <!-- Infinity Gauntlet & Sockets -->
+      {% include "_stones.html" %}
+    </section>
   </div>
-  <div class="chips" id="category-filter" role="group" aria-label="Filter by category">
-    <button class="chip is-active" type="button" data-cat="all">All</button>
-    {% for cat in groups.keys() %}
-    {% set st = stones_by_cat.get(cat) %}
-    <button class="chip" type="button" data-cat="{{ cat }}"{% if st %} data-stone="{{ st.key }}" style="--stone: {{ st.color }}; --stone-rgb: {{ st.rgb }};"{% endif %}>{{ cat }}</button>
-    {% endfor %}
+
+  <!-- BOTTOM TACTICAL STAGE: FULL-WIDTH RESPONSIVE CHALLENGE MATRIX -->
+  <section class="arena-bottom-challenges" aria-label="Challenge Feed and Filter Controls">
+    <!-- Search and Filter Toolbar -->
+    <div class="challenge-toolbar">
+        <div class="toolbar-search-row">
+          <label class="search-field">
+            <svg class="search-glass-icon" viewBox="0 0 16 16" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M11.742 10.344a6.5 6.5 0 1 0-1.397 1.398h-.001c.03.04.062.078.098.115l3.85 3.85a1 1 0 0 0 1.415-1.414l-3.85-3.85a1.007 1.007 0 0 0-.115-.1zM12 6.5a5.5 5.5 0 1 1-11 0 5.5 5.5 0 0 1 11 0z"/></svg>
+            <span class="sr-only">Search challenges</span>
+            <input id="challenge-search" type="search" placeholder="Search challenges…" autocomplete="off">
+          </label>
+        </div>
+
+        <div class="toolbar-filters-row">
+          <div id="status-filter" class="segmented-control" role="group" aria-label="Solve status">
+            <button type="button" class="seg-btn is-active" data-status-filter="all" aria-pressed="true">All</button>
+            <button type="button" class="seg-btn" data-status-filter="unsolved" aria-pressed="false">Unsolved</button>
+            <button type="button" class="seg-btn" data-status-filter="solved" aria-pressed="false">Solved</button>
+          </div>
+
+          <label class="sort-field">
+            <span class="sr-only">Sort challenges</span>
+            <select id="challenge-sort" class="mono">
+              <option value="desc">Points: High → Low</option>
+              <option value="asc">Points: Low → High</option>
+              <option value="title">Title: A–Z</option>
+            </select>
+          </label>
+        </div>
+      </div>
+
+      <!-- Active Category Banner & Match Count -->
+      <div class="active-sector-header">
+        <div class="active-sector-title-wrap">
+          <span class="active-sector-badge mono" id="active-sector-label">ALL CATEGORIES</span>
+          <span class="active-sector-count mono" id="visible-count">21 CHALLENGES</span>
+        </div>
+      </div>
+
+      <p class="empty-filter-notice mono" id="filter-empty" hidden>
+        <span class="empty-icon">⚠</span> No challenges match your search or filter.
+      </p>
+
+      <!-- Organized Category Pods Container -->
+      <div id="challenge-grid" class="sectors-container">
+        {% for s in stones %}
+        {% set cat = s.cat %}
+        {% set items = groups.get(cat, []) %}
+        {% set solved_in_cat = items | selectattr('id', 'in', solved) | list | length %}
+        {% set total_in_cat = items | length %}
+        {% set is_sec = s.unlocked %}
+        {% set sec_info = sector_states.get(s.key, {'state': 'live', 'release': None, 'release_str': ''}) %}
+        {% set sec_state = sec_info.state %}
+        {% set sec_locked = (sec_state == 'locked' and not me.is_admin) %}
+        {% set sec_scheduled = (sec_state == 'scheduled' and not me.is_admin) %}
+
+        <section class="sector-pod {% if sec_locked %}is-sector-locked{% elif sec_scheduled %}is-sector-scheduled{% endif %}" id="sector-pod-{{ s.key }}" data-category="{{ cat }}" data-stone="{{ s.key }}" style="--stone: {{ s.color }}; --stone-rgb: {{ s.rgb }};">
+          <!-- Sector Pod Header Banner -->
+          <header class="sector-pod-header">
+            <div class="sector-pod-header-left">
+              <span class="sector-pod-gem">
+                <img src="{{ url_for('static', filename='img/gem_' ~ s.key ~ '_photoreal.png') }}" width="28" height="28" alt="" loading="lazy">
+              </span>
+              <div class="sector-pod-titles">
+                <h3 class="sector-pod-name mono">{{ s.name|upper }} STONE</h3>
+              </div>
+            </div>
+
+            <div class="sector-pod-header-right mono">
+              {% if me.is_admin and sec_state != 'live' %}
+              <span class="sector-admin-preview-badge mono">[ADMIN: {{ sec_state|upper }}]</span>
+              {% endif %}
+              <span class="sector-metric-stat">
+                <span class="metric-label">SOLVES:</span>
+                <strong class="metric-val {% if is_sec %}is-gold{% endif %}">{{ solved_in_cat }} / {{ s.required }}</strong>
+              </span>
+              <span class="sector-metric-divider" aria-hidden="true">|</span>
+              <span class="sector-metric-stat">
+                <span class="metric-label">TOTAL:</span>
+                <strong class="metric-val">{{ total_in_cat }}</strong>
+              </span>
+              <span class="sector-state-badge {% if is_sec %}is-secured{% elif sec_locked %}is-locked{% elif sec_scheduled %}is-scheduled{% endif %}">
+                {% if is_sec %}
+                <svg viewBox="0 0 16 16" width="11" height="11" fill="currentColor" aria-hidden="true"><path d="M12.736 3.97a.733.733 0 0 1 1.047 0c.286.289.29.756.01 1.05L7.88 12.01a.733.733 0 0 1-1.065.02L3.217 8.384a.757.757 0 0 1 0-1.06.733.733 0 0 1 1.047 0l3.052 3.093 5.4-6.425a.247.247 0 0 1 .02-.022z"/></svg>
+                UNLOCKED
+                {% elif sec_locked %}
+                LOCKED
+                {% elif sec_scheduled %}
+                SCHEDULED
+                {% else %}
+                OPEN
+                {% endif %}
+              </span>
+            </div>
+          </header>
+
+          {% if sec_locked %}
+          <div class="sector-lock-placeholder mono">
+            <div class="sector-placeholder-content">
+              <div class="sector-lock-icon">
+                <svg viewBox="0 0 24 24" width="44" height="44" fill="currentColor" aria-hidden="true"><path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z"/></svg>
+              </div>
+              <h4 class="sector-lock-title">{{ s.name|upper }} STONE LOCKED</h4>
+              <p class="sector-lock-desc">This category is currently locked by administrators.</p>
+              <div class="sector-lock-pill">STATUS: LOCKED</div>
+            </div>
+          </div>
+          {% elif sec_scheduled %}
+          <div class="sector-scheduled-placeholder mono">
+            <div class="sector-placeholder-content">
+              <div class="sector-scheduled-icon">
+                <svg viewBox="0 0 24 24" width="44" height="44" fill="currentColor" aria-hidden="true"><path d="M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8zm.5-13H11v6l5.25 3.15.75-1.23-4.5-2.67z"/></svg>
+              </div>
+              <h4 class="sector-scheduled-title">{{ s.name|upper }} STONE // DROPPING {{ sec_info.release_str if sec_info.release_str else 'SOON' }}</h4>
+              <p class="sector-scheduled-desc">Challenges in this category will release automatically at the scheduled time.</p>
+              <div class="sector-scheduled-pill">RELEASES: {{ sec_info.release_str if sec_info.release_str else 'SOON' }}</div>
+            </div>
+          </div>
+          {% else %}
+          {% if me.is_admin and sec_state != 'live' %}
+          <div class="sector-admin-callout mono">
+            ⚡ [ADMIN PREVIEW] This sector is currently <strong>{{ sec_state|upper }}</strong> for non-admin players. {% if sec_info.release_str %}Drop scheduled for: {{ sec_info.release_str }}{% endif %}
+          </div>
+          {% endif %}
+          <!-- Sector Cards Multi-Column Subgrid -->
+          <div class="sector-pod-grid" data-sector-grid="{{ s.key }}">
+            {% if s.key == 'soul' %}
+            <!-- VORMIR ALTAR CARD -->
+            <div class="vormir-covenant-pod {% if soul_unlocked %}is-fulfilled{% elif active_sacrifice %}is-decrypted{% elif has_cornerstones or me.is_admin %}is-ready-for-sacrifice{% else %}is-sealed{% endif %}" id="vormir-covenant-pod" data-has-cornerstones="{{ 1 if has_cornerstones or me.is_admin else 0 }}" data-is-sacrificed="{{ 1 if active_sacrifice else 0 }}" data-is-fulfilled="{{ 1 if soul_unlocked else 0 }}" data-sacrificed-stone="{{ sacrificed_stone }}">
+
+              {% if soul_unlocked %}
+              {# STATE 4: SOUL STONE SECURED #}
+              <div class="vormir-pod-header">
+                <div class="vormir-seal-badge mono is-fulfilled-badge">
+                  <svg viewBox="0 0 16 16" width="14" height="14" fill="#22c55e" aria-hidden="true"><path d="M12.736 3.97a.733.733 0 0 1 1.047 0c.286.289.29.756.01 1.05L7.88 12.01a.733.733 0 0 1-1.065.02L3.217 8.384a.757.757 0 0 1 0-1.06.733.733 0 0 1 1.047 0l3.052 3.093 5.4-6.425a.247.247 0 0 1 .02-.022z"/></svg>
+                  ✦ SOUL STONE SECURED
+                </div>
+                <span class="vormir-status-indicator mono is-secured-state">COMPLETED</span>
+              </div>
+              <div class="vormir-pod-body">
+                <div class="vormir-fulfilled-banner">
+                  <div class="dual-stones-display">
+                    <div class="dual-stone-pod soul-pod">
+                      <img src="{{ url_for('static', filename='img/gem_soul_photoreal.png') }}" class="gem-pulse soul-glow" alt="Soul Stone">
+                      <span class="stone-label mono">SOUL STONE · CLAIMED</span>
+                    </div>
+                    <div class="dual-resonance-bridge mono">
+                      <span class="bridge-line"></span>
+                      <span class="bridge-tag">UNLOCKED</span>
+                      <span class="bridge-line"></span>
+                    </div>
+                    <div class="dual-stone-pod restored-pod">
+                      <img src="{{ url_for('static', filename='img/gem_' ~ sacrificed_stone ~ '_photoreal.png') }}" class="gem-pulse" style="filter: drop-shadow(0 0 16px {{ sacrificed_stone_info.color }});" alt="{{ sacrificed_stone_info.name }} Stone">
+                      <span class="stone-label mono">{{ sacrificed_stone_info.name|upper }} STONE · RESTORED</span>
+                    </div>
+                  </div>
+                  <p class="fulfilled-desc mono">
+                    Flag verified! The <strong>Soul Stone</strong> has been mounted on your Gauntlet, and your surrendered <strong>{{ sacrificed_stone_info.name }} Stone</strong> has been returned.
+                  </p>
+                </div>
+              </div>
+
+              {% elif active_sacrifice or me.is_admin %}
+              {# STATE 3: SACRIFICE ACTIVE // RANSOMWARE TARGET APPLIANCE (.OVA) UNLOCKED #}
+              <div class="vormir-pod-header">
+                <div class="vormir-seal-badge mono is-sacrificed-badge">
+                  <span class="sacrificed-pulse-dot" aria-hidden="true"></span>
+                  SOUL STONE UNLOCKED // {{ sacrificed_stone_info.name|upper }} STONE SACRIFICED
+                </div>
+                <span class="vormir-status-indicator mono is-decrypted-state">MACHINE READY</span>
+              </div>
+              <div class="vormir-pod-body">
+                <div class="vormir-appliance-dossier">
+                  <div class="appliance-hero-row">
+                    <div class="appliance-icon-box">
+                      <svg viewBox="0 0 24 24" width="38" height="38" fill="currentColor" aria-hidden="true"><path d="M4 6h16v10H4V6zm18-2H2c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h20c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm-8 16H10v2h4v-2z"/></svg>
+                      <span class="appliance-format-badge mono">.OVA</span>
+                    </div>
+                    <div class="appliance-main-info">
+                      <div class="appliance-title-row">
+                        <h4 class="appliance-title mono">{{ soul_ova_filename }}</h4>
+                        <span class="appliance-badge mono">RANSOMWARE VM</span>
+                      </div>
+                      <p class="appliance-scenario">{{ soul_vm_scenario }}</p>
+                      <div class="appliance-meta-tags mono">
+                        <span class="meta-tag">SIZE: <strong>{{ soul_ova_filesize }}</strong></span>
+                        <span class="meta-tag">FORMAT: <strong>Open Virtualization Archive (.ova)</strong></span>
+                        <span class="meta-tag">OS: <strong>Linux</strong></span>
+                      </div>
+                    </div>
+                    <div class="appliance-download-col">
+                      <a href="{{ soul_ova_url or (url_for('challenge_download', cid=items[0].id) if items and items[0].file_name else '#') }}" class="btn-download-ova mono" id="btn-download-ova" {% if soul_ova_url %}download="{{ soul_ova_filename }}"{% endif %}>
+                        <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M19.35 10.04C18.67 6.59 15.64 4 12 4 9.11 4 6.6 5.64 5.35 8.04 2.34 8.36 0 10.91 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96zM17 13l-5 5-5-5h3V9h4v4h3z"/></svg>
+                        <span>DOWNLOAD .OVA</span>
+                      </a>
+                    </div>
+                  </div>
+
+                  <!-- VM Credentials Grid -->
+                  <div class="appliance-creds-grid mono">
+                    <div class="cred-cell">
+                      <span class="cred-label">USERNAME</span>
+                      <div class="cred-val-wrap">
+                        <code class="cred-code" id="vm-user-val">{{ soul_vm_user }}</code>
+                        <button type="button" class="copy-cred-btn" data-copy="{{ soul_vm_user }}" title="Copy Username">
+                          <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z"/></svg>
+                        </button>
+                      </div>
+                    </div>
+                    <div class="cred-cell">
+                      <span class="cred-label">PASSWORD</span>
+                      <div class="cred-val-wrap">
+                        <code class="cred-code is-secret" id="vm-pass-val">{{ soul_vm_pass }}</code>
+                        <button type="button" class="toggle-pass-btn" title="Toggle password visibility">👁</button>
+                        <button type="button" class="copy-cred-btn" data-copy="{{ soul_vm_pass }}" title="Copy Password">
+                          <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z"/></svg>
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Guide Note -->
+                  <div class="appliance-advisory mono">
+                    <span class="advisory-icon" aria-hidden="true">💡</span>
+                    <span>Per Rule 5, the Soul Stone trial is restricted to one designated operative per team. Your {{ sacrificed_stone_info.name }} Stone remains sacrificed until the ransomware decryptor is reversed and the flag is submitted below to restore your stone.</span>
+                  </div>
+
+                  <!-- Dedicated In-Pod Flag Submission Bar for Soul Stone -->
+                  {% if items %}
+                  <div class="soul-flag-submit-block">
+                    <label for="soul-inline-flag" class="submit-label mono">
+                      <span>SOUL STONE FLAG SUBMISSION</span>
+                      <span class="submit-hint mono">Exact format: flag{...}</span>
+                    </label>
+                    <div class="submit-input-row">
+                      <div class="flag-input-wrapper">
+                        <input id="soul-inline-flag" class="mono" type="text" placeholder="flag{...}" autocomplete="off" spellcheck="false" data-id="{{ items[0].id }}">
+                        <button id="soul-inline-paste" class="drawer-paste-btn mono" type="button" title="Paste flag from clipboard">PASTE</button>
+                      </div>
+                      <button id="soul-inline-submit" class="submit-action-btn mono" type="button" data-id="{{ items[0].id }}">
+                        <span class="btn-text">SUBMIT FLAG</span>
+                        <span class="btn-spinner" aria-hidden="true"></span>
+                      </button>
+                    </div>
+                    <div id="soul-inline-result" class="submit-result-banner mono" role="status" aria-live="polite"></div>
+                  </div>
+                  {% else %}
+                  <div class="soul-flag-submit-block">
+                    <p class="mono muted" style="padding: 10px 0; font-size: 0.85rem;">No Soul Stone targets currently deployed in the arena.</p>
+                  </div>
+                  {% endif %}
+                </div>
+              </div>
+
+              {% elif has_cornerstones or me.is_admin %}
+              {# STATE 2: SACRIFICE READY #}
+              <div class="vormir-pod-header">
+                <div class="vormir-seal-badge mono is-active-altar">
+                  <span class="pulse-beacon" aria-hidden="true"></span>
+                  ALTAR OF VORMIR // UNLOCKED
+                </div>
+                <span class="vormir-status-indicator mono is-active-altar">SACRIFICE REQUIRED</span>
+              </div>
+              <div class="vormir-pod-body">
+                <div class="vormir-flashcard-interactive">
+                  <div class="vormir-lore-banner">
+                    <div class="vormir-runes-glyph" aria-hidden="true">
+                      <svg viewBox="0 0 24 24" width="38" height="38" fill="currentColor"><path d="M12 2L2 22h20L12 2zm0 4.5l6.5 13H5.5L12 6.5zM11 10v4h2v-4h-2zm0 6v2h2v-2h-2z"/></svg>
+                    </div>
+                    <div class="vormir-lore-copy">
+                      <h4 class="vormir-lore-title mono">A SOUL FOR A SOUL // RULE 5 DIRECTIVE</h4>
+                      <p class="vormir-lore-text">
+                        Per Rule 5 of Tournament Directives, only <strong>one designated member per team</strong> may attempt the Soul Stone trial. To unlock the ransomware appliance (.OVA), your team must sacrifice your <strong>{{ sacrificed_stone_info.name }} Stone</strong>. Reversing the ransomware decryptor and submitting the recovered flag will restore your sacrificed stone and permanently secure the Soul Stone.
+                      </p>
+                    </div>
+                  </div>
+
+                  <div class="vormir-sacrifice-cta-wrap">
+                    <div class="sacrificial-tribute-box" style="border-color: {{ sacrificed_stone_info.color }};">
+                      <div class="tribute-gem-display">
+                        <img src="{{ url_for('static', filename='img/gem_' ~ sacrificed_stone ~ '_photoreal.png') }}" class="gem-sacrifice-preview" alt="{{ sacrificed_stone_info.name }} Stone">
+                        <span class="sacrifice-crosshair" aria-hidden="true"></span>
+                      </div>
+                      <div class="tribute-meta mono">
+                        <span class="tribute-tag">SACRIFICE REQUIRED</span>
+                        <strong class="tribute-stone-name" style="color: {{ sacrificed_stone_info.color }};">{{ sacrificed_stone_info.name|upper }} STONE</strong>
+                        <span class="tribute-warning">TEMPORARY TRADE</span>
+                      </div>
+                    </div>
+                    <button type="button" class="btn-vormir-sacrifice mono" id="btn-vormir-sacrifice" data-stone="{{ sacrificed_stone }}">
+                      <span class="btn-sacrifice-glow" aria-hidden="true"></span>
+                      <span class="btn-sacrifice-content">
+                        <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M13 2.05v3.03c3.39.49 6 3.39 6 6.92 0 .9-.18 1.75-.48 2.54l2.6 1.53c.56-1.24.88-2.62.88-4.07 0-5.18-3.95-9.45-9-9.95zM12 19c-3.87 0-7-3.13-7-7 0-3.53 2.61-6.43 6-6.92V2.05c-5.05.5-9 4.76-9 9.95 0 5.52 4.47 10 9.99 10 3.31 0 6.24-1.61 8.01-4.09l-2.45-1.45C16.27 18.06 14.28 19 12 19z"/></svg>
+                        <span>SACRIFICE {{ sacrificed_stone_info.name|upper }} STONE & UNLOCK CHALLENGE</span>
+                      </span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              {% else %}
+              {# STATE 1: LOCKED // 1 STONE REQUIRED #}
+              <div class="vormir-pod-header">
+                <div class="vormir-seal-badge mono is-sealed-badge">
+                  <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z"/></svg>
+                  ALTAR OF VORMIR
+                </div>
+                <span class="vormir-status-indicator mono is-locked">LOCKED</span>
+              </div>
+              <div class="vormir-pod-body">
+                <div class="vormir-sealed-info">
+                  <h4 class="vormir-title mono">THE ALTAR OF VORMIR</h4>
+                  <p class="vormir-desc">
+                    Unlock at least one foundational stone (Space, Power, Reality, or Mind) to access the Altar of Vormir. Per Rule 5, the Soul Stone trial is restricted to one designated member per team.
+                  </p>
+                  <div class="altar-simple-requirement mono">
+                    <span class="req-label">REQUIREMENT:</span>
+                    <span class="req-value">Unlock 1 stone to proceed · <strong>0 / 1 unlocked</strong></span>
+                  </div>
+                </div>
+              </div>
+              {% endif %}
+
+            </div>
+            {% endif %}
+
+            {% for c in items %}
+            {% if s.key != 'soul' %}
+            {% set st = s %}
+            {% set cstate = 'live' if me.is_admin else c.state %}
+            {% set locked = cstate == 'scheduled' %}
+            {% set is_vormir_locked = false %}
+            {% set card_hints = [] if locked else c.hint_list %}
+            {% set dname_diff = c.difficulty|default('Easy' if c.points <= 100 else 'Medium' if c.points <= 300 else 'Hard') %}
+            {% set is_solved = c.id in solved %}
+
+            <button type="button" class="challenge-card-item {{ 'solved' if is_solved }} {{ 'is-scheduled' if c.state == 'scheduled' }} {{ 'is-ended' if c.state == 'ended' }}"
+                    style="--stone: {{ st.color }}; --stone-rgb: {{ st.rgb }};"
+                    data-id="{{ c.id }}"
+                    data-title="{{ c.title }}"
+                    data-points="{{ c.points }}"
+                    data-category="{{ c.category }}"
+                    data-stone="{{ st.key }}"
+                    data-domain="{{ c.category }}"
+                    data-difficulty="{{ dname_diff|lower }}"
+                    data-state="{{ cstate }}"
+                    data-schedule-state="{{ c.state }}"
+                    data-start="{{ c.start_at.strftime('%Y-%m-%dT%H:%M:%SZ') if c.start_at else '' }}"
+                    data-end="{{ c.end_at.strftime('%Y-%m-%dT%H:%M:%SZ') if c.end_at else '' }}"
+                    data-start-label="{{ c.start_at.strftime('%d %b %Y %H:%M UTC') if c.start_at else '' }}"
+                    data-end-label="{{ c.end_at.strftime('%d %b %Y %H:%M UTC') if c.end_at else '' }}"
+                    data-url="{{ (c.url or '') if not locked else '' }}"
+                    data-file="{{ (c.file_name or '') if not locked else '' }}"
+                    data-filename="{{ (c.file_original or '') if not locked else '' }}"
+                    data-filesize="{{ (c.file_size|filesizeformat) if c.file_size and not locked else '' }}"
+                    data-hints="{{ card_hints|tojson|forceescape }}"
+                    data-team-required="{{ 1 if team_mode and not my_team and not me.is_admin else 0 }}"
+                    data-vormir-locked="0"
+                    data-solved="{{ 1 if is_solved else 0 }}">
+              <div class="card-left-accent" aria-hidden="true"></div>
+              
+              <div class="card-body-wrap">
+                <div class="card-meta-row">
+                  <span class="sector-chip mono" style="--stone: {{ st.color }};">
+                    <span class="sector-pip" style="background: {{ st.color }};" aria-hidden="true"></span>
+                    {{ st.name }} Stone
+                  </span>
+                  <span class="card-points mono">
+                    <span class="pts-number">+{{ c.points }}</span>
+                    <span class="pts-unit">PTS</span>
+                  </span>
+                </div>
+
+                <h3 class="card-heading">{{ c.title }}</h3>
+
+                <div class="card-footer-row mono">
+                  <span class="solve-metric" title="Solves count">
+                    <svg viewBox="0 0 16 16" width="12" height="12" fill="currentColor" aria-hidden="true"><path d="M8 8a3 3 0 1 0 0-6 3 3 0 0 0 0 6zm2-3a2 2 0 1 1-4 0 2 2 0 0 1 4 0zm4 8c0 1-1 1-1 1H3s-1 0-1-1 1-4 6-4 6 3 6 4zm-1-.004c-.001-.246-.154-.986-.832-1.664C11.516 10.68 10.289 10 8 10c-2.29 0-3.516.68-4.168 1.332-.678.678-.83 1.418-.832 1.664h10z"/></svg>
+                    {{ solve_counts.get(c.id, 0) if solve_counts is defined else (c.solves|length if c.solves is defined else c.solve_count|default('0')) }}
+                  </span>
+
+                  <div class="card-tags-group">
+                    {% if c.url and not locked %}<span class="card-tag tag-endpoint">LINK</span>{% endif %}
+                    {% if c.file_name and not locked %}<span class="card-tag tag-file">FILE</span>{% endif %}
+                    {% if card_hints|length > 0 and not locked %}<span class="card-tag tag-hint">HINTS ({{ card_hints|length }})</span>{% endif %}
+                  </div>
+
+                  {% if is_solved %}
+                  <span class="solved-indicator mono">
+                    <svg viewBox="0 0 16 16" width="12" height="12" fill="currentColor" aria-hidden="true"><path d="M12.736 3.97a.733.733 0 0 1 1.047 0c.286.289.29.756.01 1.05L7.88 12.01a.733.733 0 0 1-1.065.02L3.217 8.384a.757.757 0 0 1 0-1.06.733.733 0 0 1 1.047 0l3.052 3.093 5.4-6.425a.247.247 0 0 1 .02-.022z"/></svg>
+                    SOLVED
+                  </span>
+                  {% endif %}
+                </div>
+              </div>
+
+              <span class="desc" hidden>{% if locked %}This challenge unlocks {{ c.start_at.strftime('%d %b %Y at %H:%M UTC') }}.{% else %}{{ c.description }}{% endif %}</span>
+            </button>
+            {% endif %}
+            {% endfor %}
+          </div>
+          {% endif %}
+        </section>
+        {% endfor %}
+      </div>
+    </section>
+
   </div>
-</div>
 
-<p class="muted empty-filter" id="filter-empty" hidden>No challenges match your filters.</p>
-
-{% for cat, items in groups.items() %}
-{% set st = stones_by_cat.get(cat) %}
-<section class="cat" data-category="{{ cat }}"{% if st %} style="--stone: {{ st.color }}; --stone-rgb: {{ st.rgb }};"{% endif %}>
-  <div class="cat-head">
-    <h2>{% if st %}<span class="gem-mini" aria-hidden="true"></span>{% endif %}{{ cat }}</h2>
-    <div class="cat-meta">
-      {% if st %}<span class="cat-stone{% if st.unlocked %} is-earned{% endif %}">{{ st.solved }}/{{ st.total }}{% if st.unlocked %} · Stone claimed{% elif st.total > st.required %} · {{ st.required - st.solved }} to claim{% endif %}</span>{% endif %}
-      <span class="cat-count">{{ items|length }} {{ 'challenge' if items|length == 1 else 'challenges' }}</span>
+<!-- ==========================================================================
+     STANDARDIZED TACTICAL CHALLENGE DETAIL MODAL (CENTERED)
+     ========================================================================== -->
+<dialog id="flag-drawer" class="tactical-modal centered" aria-labelledby="m-title" aria-modal="true">
+  <!-- Drawer Header -->
+  <div class="drawer-header">
+    <div class="drawer-header-meta">
+      <div class="drawer-sector-tag mono" id="m-sector-tag">POWER STONE</div>
+      <div class="drawer-title-row">
+        <h2 id="m-title" class="drawer-heading">Challenge Title</h2>
+        <span class="drawer-pts-badge mono" id="m-meta">+300 PTS</span>
+      </div>
+      <div class="drawer-domain-row mono">
+        <span class="drawer-solved-pill mono" id="m-status" hidden>
+          <svg viewBox="0 0 16 16" width="12" height="12" fill="currentColor" aria-hidden="true"><path d="M12.736 3.97a.733.733 0 0 1 1.047 0c.286.289.29.756.01 1.05L7.88 12.01a.733.733 0 0 1-1.065.02L3.217 8.384a.757.757 0 0 1 0-1.06.733.733 0 0 1 1.047 0l3.052 3.093 5.4-6.425a.247.247 0 0 1 .02-.022z"/></svg>
+          SOLVED
+        </span>
+      </div>
     </div>
+    <button class="drawer-close-btn" id="drawer-close" type="button" aria-label="Close challenge drawer">&times;</button>
   </div>
-  <div class="grid">
-    {% for c in items %}
-    {% set cstate = 'live' if me.is_admin else c.state %}
-    {% set locked = cstate == 'scheduled' %}
-    {% set card_hints = [] if locked else c.hint_list %}
-    <button type="button" class="card {{ 'solved' if c.id in solved }} {{ 'is-scheduled' if c.state == 'scheduled' }} {{ 'is-ended' if c.state == 'ended' }}"
-            data-id="{{ c.id }}" data-title="{{ c.title }}" data-points="{{ c.points }}"
-            data-category="{{ c.category }}"
-            data-state="{{ cstate }}"
-            data-schedule-state="{{ c.state }}"
-            data-start="{{ c.start_at.strftime('%Y-%m-%dT%H:%M:%SZ') if c.start_at else '' }}"
-            data-end="{{ c.end_at.strftime('%Y-%m-%dT%H:%M:%SZ') if c.end_at else '' }}"
-            data-start-label="{{ c.start_at.strftime('%d %b %Y %H:%M UTC') if c.start_at else '' }}"
-            data-end-label="{{ c.end_at.strftime('%d %b %Y %H:%M UTC') if c.end_at else '' }}"
-            data-url="{{ (c.url or '') if not locked else '' }}"
-            data-file="{{ (c.file_name or '') if not locked else '' }}"
-            data-filename="{{ (c.file_original or '') if not locked else '' }}"
-            data-filesize="{{ (c.file_size|filesizeformat) if c.file_size and not locked else '' }}"
-            data-hints="{{ card_hints|tojson|forceescape }}"
-            data-team-required="{{ 1 if team_mode and not my_team and not me.is_admin else 0 }}"
-            data-solved="{{ 1 if c.id in solved else 0 }}">
-      <span class="card-top">
-        <span class="chip cat-chip{% if st %} stone-chip{% endif %}"{% if st %} style="--stone: {{ st.color }}; --stone-rgb: {{ st.rgb }};"{% endif %}>{{ c.category }}</span>
-        <span class="card-pts">{{ c.points }} pts</span>
-      </span>
-      <span class="card-title">{{ c.title }}</span>
-      <span class="card-foot">
-        {% if c.state == 'scheduled' %}
-        <span class="badge schedule-badge">Starts in <span class="countdown" data-countdown-to="{{ c.start_at.strftime('%Y-%m-%dT%H:%M:%SZ') }}">{{ c.start_at.strftime('%d %b %H:%M') }}</span></span>
-        {% elif c.state == 'ended' %}
-        <span class="badge ended-badge">Ended</span>
-        {% elif c.end_at %}
-        <span class="badge schedule-badge">Ends in <span class="countdown" data-countdown-to="{{ c.end_at.strftime('%Y-%m-%dT%H:%M:%SZ') }}">{{ c.end_at.strftime('%d %b %H:%M') }}</span></span>
-        {% endif %}
-        {% if c.url and not locked %}<span class="badge" title="Has an external link">Link</span>{% endif %}
-        {% if c.file_name and not locked %}<span class="badge" title="Has a downloadable file">File</span>{% endif %}
-        {% if c.hint_list and not locked %}<span class="badge hint-badge" title="{{ c.hint_list|length }} hint{{ '' if c.hint_list|length == 1 else 's' }} available">Hint {{ c.hint_list|length }}</span>{% endif %}
-        {% if c.id in solved %}<span class="tick">Solved</span>{% endif %}
-      </span>
-      <span class="desc" hidden>{% if locked %}This target unlocks {{ c.start_at.strftime('%d %b %Y at %H:%M UTC') }}.{% else %}{{ c.description }}{% endif %}</span>
-    </button>
-    {% endfor %}
-  </div>
-</section>
-{% endfor %}
-{% else %}
-<div class="panel empty-state">
-  <span class="empty-icon" aria-hidden="true">&#9873;</span>
-  <h2>No challenges yet</h2>
-  <p class="muted">The arena is being prepared. Check back soon.</p>
-</div>
-{% endif %}
 
-<dialog id="modal" class="challenge-modal" aria-labelledby="m-title">
-  <div class="modal-head">
-    <div class="modal-heading">
-      <span class="chip cat-chip" id="m-cat"></span>
-      <h2 id="m-title"></h2>
+  <!-- Scrollable Drawer Body -->
+  <div class="drawer-body">
+    <!-- Schedule Warning -->
+    <p class="drawer-schedule mono" id="m-schedule" hidden></p>
+
+    <!-- Challenge Briefing -->
+    <section class="drawer-section">
+      <h3 class="section-title mono">CHALLENGE BRIEFING</h3>
+      <div id="m-desc" class="drawer-desc-content"></div>
+    </section>
+
+    <!-- Resources Section -->
+    <section class="drawer-section" id="m-resources" hidden>
+      <h3 class="section-title mono">ATTACHMENTS &amp; ENDPOINTS</h3>
+      <div class="resources-container">
+        <a id="m-link" class="resource-card link-card" href="#" target="_blank" rel="noopener noreferrer" hidden>
+          <div class="resource-icon" aria-hidden="true">🌐</div>
+          <div class="resource-info">
+            <span class="resource-title mono">Service Link</span>
+            <span class="resource-sub mono">Open service in new tab ↗</span>
+          </div>
+        </a>
+
+        <a id="m-file" class="resource-card file-card" href="#" hidden>
+          <div class="resource-icon" aria-hidden="true">📦</div>
+          <div class="resource-info">
+            <span class="resource-title mono" id="m-filename">Download Challenge File</span>
+            <span class="resource-sub mono" id="m-filemeta">Downloadable challenge file</span>
+          </div>
+        </a>
+      </div>
+    </section>
+
+    <!-- Hints Section -->
+    <section class="drawer-section" id="m-hints">
+      <div class="hints-header-row">
+        <h3 class="section-title mono">CHALLENGE HINTS</h3>
+        <span class="hints-rule mono" id="m-hints-status">Click to expand hint</span>
+      </div>
+      <div class="hints-accordion-list" id="m-hint-list"></div>
+      <p class="hints-empty-note mono" id="m-hints-empty" hidden>No hints released for this challenge.</p>
+    </section>
+  </div>
+
+  <!-- Anchored Bottom Flag Submission Bar -->
+  <div class="drawer-submit-footer">
+    <label for="drawer-flag-input" class="submit-label mono">
+      <span>FLAG SUBMISSION</span>
+      <span class="submit-hint mono">Exact format: flag{...}</span>
+    </label>
+    <div class="submit-input-row">
+      <div class="flag-input-wrapper">
+        <input id="drawer-flag-input" class="mono" type="text" placeholder="flag{...}" autocomplete="off" spellcheck="false">
+        <button id="drawer-paste-btn" class="drawer-paste-btn mono" type="button" title="Paste flag from clipboard">PASTE</button>
+      </div>
+      <button id="drawer-submit-btn" class="submit-action-btn mono" type="button">
+        <span class="btn-text">SUBMIT FLAG</span>
+        <span class="btn-spinner" aria-hidden="true"></span>
+      </button>
     </div>
-    <button class="icon-btn" id="m-close" type="button" aria-label="Close challenge">&times;</button>
-  </div>
-
-  <div class="modal-meta">
-    <span class="card-pts" id="m-meta"></span>
-    <span class="modal-status" id="m-status" hidden>Solved</span>
-  </div>
-
-  <p class="modal-schedule" id="m-schedule" hidden></p>
-
-  <div id="m-desc" class="modal-desc"></div>
-
-  <div class="resource-row" id="m-resources" hidden>
-    <a id="m-link" class="btn small" href="#" target="_blank" rel="noopener noreferrer" hidden>
-      <span aria-hidden="true">&#8599;</span> Open resource
-    </a>
-    <a id="m-file" class="btn small file-btn" href="#" hidden>
-      <span aria-hidden="true">&#8681;</span> <span id="m-filename">Download file</span>
-    </a>
-    <span class="file-meta muted" id="m-filemeta" hidden></span>
-  </div>
-
-  <div class="hints-panel" id="m-hints" hidden>
-    <div class="hints-head">
-      <span class="hints-title">Hints</span>
-      <span class="hints-note">Reveal only what you need.</span>
-    </div>
-    <div class="hints-list" id="m-hint-list"></div>
-  </div>
-
-  <div class="flag-block">
-    <label for="m-flag">Submit flag</label>
-    <div class="flag-row">
-      <input id="m-flag" class="mono" type="text" placeholder="flag{...}" autocomplete="off" spellcheck="false">
-      <button id="m-send" class="btn primary" type="button">Submit</button>
-    </div>
-    <div id="m-result" class="result" role="status" aria-live="polite"></div>
+    <div id="drawer-result-msg" class="submit-result-banner mono" role="status" aria-live="polite"></div>
   </div>
 </dialog>
+
+<!-- ==========================================================================
+     CINEMATIC HULK SNAP FULLSCREEN VIEWPORT & CUTSCENE (1080P)
+     ========================================================================== -->
+<div id="hulk-snap-viewport" class="hulk-snap-viewport" hidden aria-hidden="true">
+  <!-- Anamorphic Letterbox Bars (2.39:1 Cinema Ratio) -->
+  <div class="cinema-letterbox cinema-bar-top" aria-hidden="true"></div>
+  <div class="cinema-letterbox cinema-bar-bottom" aria-hidden="true"></div>
+
+  <!-- 1080p Pristine Video Stream with Faststart (Zero Eager Bandwidth Choke) -->
+  <video id="hulk-snap-video" class="hulk-snap-video" playsinline preload="none">
+    <source src="{{ url_for('static', filename='video/hulk_snap_cinematic.mp4') }}" type="video/mp4">
+    <source src="{{ url_for('static', filename='video/hulk_snap_cinematic.webm') }}" type="video/webm">
+  </video>
+
+  <!-- Flash Whiteout Overlay inside viewport -->
+  <div id="snap-whiteout-blast" class="snap-whiteout-blast" aria-hidden="true"></div>
+
+  <!-- Cinema Skip Control -->
+  <div class="hulk-snap-hud">
+    <button id="hulk-snap-skip" class="hulk-snap-skip mono" type="button" aria-label="Skip cinematic">
+      SKIP <span class="skip-key-hint">ESC</span> ✕
+    </button>
+  </div>
+</div>
+
+<!-- Universal Fullscreen Flash Curtain (Smooth bridge between button -> video -> modal) -->
+<div id="snap-flash-curtain" class="snap-flash-curtain" aria-hidden="true"></div>
+
+<!-- ==========================================================================
+     STARK NANO GAUNTLET VICTORY DEBRIEF MODAL (CONCEPT 2: QUANTUM CORE EPILOGUE)
+     ========================================================================== -->
+<div id="snap-cinematic-modal" class="snap-cinematic-overlay" hidden aria-modal="true" role="dialog" aria-labelledby="snap-modal-title">
+  <div class="snap-backdrop"></div>
+  <div class="snap-cinematic-stage">
+    <div class="snap-vortex-ring" aria-hidden="true"></div>
+    <div class="snap-lightning-field" aria-hidden="true"></div>
+    
+    <div class="snap-modal-content">
+      <div class="snap-modal-crest" aria-hidden="true">
+        <span class="crest-gem-row">
+          <span class="c-gem" style="--c:#3b82f6" title="Space"></span>
+          <span class="c-gem" style="--c:#a855f7" title="Power"></span>
+          <span class="c-gem" style="--c:#ef4444" title="Reality"></span>
+          <span class="c-gem" style="--c:#eab308" title="Mind"></span>
+          <span class="c-gem" style="--c:#f97316" title="Soul"></span>
+          <span class="c-gem" style="--c:#22c55e" title="Time"></span>
+        </span>
+      </div>
+
+      <div class="snap-modal-badge mono">TIMELINE RESTORED // QUANTUM STABILIZATION COMPLETE</div>
+      <h2 id="snap-modal-title" class="snap-modal-heading mono">THE LOST HALF HAS RETURNED.</h2>
+      <p class="snap-modal-body">
+        All six singularities were channeled through the Stark Nano Gauntlet. The split timeline has collapsed back into one. What was taken has been restored.
+      </p>
+
+      {% if my_team %}
+      <div class="snap-honor-banner mono">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+        <span>SQUAD HONOR ROLL: <strong>{{ my_team.name|upper }}</strong> &bull; {{ my_team.members|map(attribute='user.username')|join(', ') }}</span>
+      </div>
+      {% elif me %}
+      <div class="snap-honor-banner mono">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+        <span>OPERATIVE HONOR ROLL: <strong>{{ me.username|upper }}</strong></span>
+      </div>
+      {% endif %}
+
+      <div class="snap-debrief-metrics mono">
+        <div class="debrief-stat">
+          <span class="debrief-label">STONES MOUNTED</span>
+          <strong class="debrief-val">6 / 6 COMPLETE</strong>
+        </div>
+        <div class="debrief-stat">
+          <span class="debrief-label">MISSION STATUS</span>
+          <strong class="debrief-val status-secured">TIMELINE SECURED</strong>
+        </div>
+        <div class="debrief-stat">
+          <span class="debrief-label">EXECUTION TIME</span>
+          <strong class="debrief-val" id="snap-timestamp">SYNCHRONIZED</strong>
+        </div>
+      </div>
+
+      <div class="snap-modal-actions">
+        <a href="{{ url_for('scoreboard') }}" class="snap-close-action snap-btn-scoreboard mono">VIEW SCOREBOARD →</a>
+        <div class="snap-secondary-actions">
+          <button id="snap-replay-btn" class="snap-replay-btn mono" type="button">REPLAY THE SNAP</button>
+          <button id="snap-modal-close" class="snap-replay-btn mono" type="button">CLOSE</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
 {% endblock %}

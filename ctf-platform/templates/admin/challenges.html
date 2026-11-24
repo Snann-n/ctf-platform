@@ -6,8 +6,27 @@
     <h1>All challenges</h1>
     <p class="muted page-sub">{{ items|length }} total · {{ items|selectattr('visible')|list|length }} visible to players.</p>
   </div>
-  <a class="btn primary" href="{{ url_for('admin_challenge_new') }}">+ New challenge</a>
+  <div class="row actions-row">
+    <a class="btn" href="{{ url_for('admin_soul_stone') }}">&#10022; Soul Stone &amp; Appliance</a>
+    <a class="btn primary" href="{{ url_for('admin_challenge_new') }}">+ New challenge</a>
+  </div>
 </section>
+
+<!-- Soul Stone Climax Challenge Banner -->
+<div class="panel soul-admin-badge-banner">
+  <div class="soul-admin-badge-icon" aria-hidden="true">&#10022;</div>
+  <div class="soul-admin-badge-info">
+    <div class="soul-admin-badge-title">SOUL STONE // VORMIR CLIMAX CHALLENGE</div>
+    <div class="soul-admin-badge-desc">
+      {% if soul_ch %}
+      Target: <strong>{{ soul_ch.title }}</strong> ({{ soul_ch.points }} pts) &bull; Appliance: <strong>{{ soul_ova_filename|default('Vormir_RedSkull_Ransomware.ova') }}</strong> ({{ soul_ova_filesize|default('1.8 GB') }})
+      {% else %}
+      No Soul Stone challenge target deployed yet. Contestants will not be able to unlock the Soul Stone sector.
+      {% endif %}
+    </div>
+  </div>
+  <a href="{{ url_for('admin_soul_stone') }}" class="btn small primary">Manage Soul Stone &amp; Altar &rarr;</a>
+</div>
 
 <div class="panel table-wrap">
   {% if items %}

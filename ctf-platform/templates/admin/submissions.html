@@ -1,0 +1,156 @@
+{% extends "admin/base.html" %}
+{% block admin %}
+<section class="page-head compact">
+  <div>
+    <p class="eyebrow">Audit &amp; Security</p>
+    <h1>Submissions Stream</h1>
+    <p class="muted page-sub">Live flag capture attempts, brute-force monitoring, and player activity audit.</p>
+  </div>
+  <div class="row actions-row">
+    <button type="button" class="btn small is-live-stream" id="toggle-stream-btn" aria-pressed="true">
+      <span class="live-pulse-dot" aria-hidden="true"></span>
+      <span id="stream-btn-text">Live Auto-Refresh: ON</span>
+    </button>
+    <a class="btn small" href="{{ url_for('admin_export_submissions') }}">Export CSV</a>
+  </div>
+</section>
+
+<!-- Stats Overview Cards -->
+<div class="stats stats-submissions">
+  <div class="stat-card">
+    <span class="stat-label">Total Attempts</span>
+    <b id="stat-total">{{ stats.total }}</b>
+    <span class="stat-sub">recorded submissions</span>
+  </div>
+  <div class="stat-card accent">
+    <span class="stat-label">Correct Solves</span>
+    <b id="stat-correct">{{ stats.correct }}</b>
+    <span class="stat-sub">accepted flags</span>
+  </div>
+  <div class="stat-card">
+    <span class="stat-label">Wrong Attempts</span>
+    <b id="stat-wrong" style="color: #ef4444;">{{ stats.wrong }}</b>
+    <span class="stat-sub">rejected flags</span>
+  </div>
+  <div class="stat-card">
+    <span class="stat-label">Duplicates</span>
+    <b id="stat-already">{{ stats.already }}</b>
+    <span class="stat-sub">already solved tries</span>
+  </div>
+  <div class="stat-card">
+    <span class="stat-label">Unique IPs</span>
+    <b id="stat-ips">{{ stats.unique_ips }}</b>
+    <span class="stat-sub">origin addresses</span>
+  </div>
+</div>
+
+<!-- Brute Force & Anomaly Security Banner -->
+{% if spammers %}
+<div class="notice warn security-alert-banner" role="alert" style="margin-bottom: 1.5rem; border-left: 4px solid #ef4444; background: rgba(239, 68, 68, 0.12); padding: 14px 18px; border-radius: 6px;">
+  <div style="display: flex; align-items: flex-start; gap: 12px;">
+    <span style="font-size: 1.3rem; color: #ef4444;" aria-hidden="true">⚠</span>
+    <div>
+      <strong style="color: #fca5a5; font-size: 0.95rem; display: block; margin-bottom: 4px;">Potential Flag Brute-Force / Scripting Activity Detected</strong>
+      <p style="margin: 0; font-size: 0.85rem; color: var(--text-muted); line-height: 1.5;">
+        The following clients have logged <strong>&ge;8 failed attempts</strong> in the last 15 minutes:
+      </p>
+      <ul style="margin: 6px 0 0; padding-left: 20px; font-size: 0.83rem; font-family: var(--font-mono, monospace);">
+        {% for ip, uname, cnt in spammers %}
+        <li><strong>{{ uname }}</strong> from IP <code style="color: var(--accent);">{{ ip }}</code> &mdash; <strong>{{ cnt }}</strong> failed flags</li>
+        {% endfor %}
+      </ul>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+<!-- Filters & Search Toolbar -->
+<form method="get" action="{{ url_for('admin_submissions') }}" class="panel filter-panel" style="padding: 12px 16px; margin-bottom: 1.25rem;">
+  <div style="display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between;">
+    <div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center;">
+      <!-- Status Tabs -->
+      <div class="segmented-control" role="group" aria-label="Filter by attempt status">
+        <a href="{{ url_for('admin_submissions', challenge_id=current_cid, q=search_query) }}" class="seg-btn {% if not current_status %}is-active{% endif %}">All</a>
+        <a href="{{ url_for('admin_submissions', status='correct', challenge_id=current_cid, q=search_query) }}" class="seg-btn {% if current_status == 'correct' %}is-active{% endif %}">Correct</a>
+        <a href="{{ url_for('admin_submissions', status='wrong', challenge_id=current_cid, q=search_query) }}" class="seg-btn {% if current_status == 'wrong' %}is-active{% endif %}">Wrong</a>
+        <a href="{{ url_for('admin_submissions', status='already_solved', challenge_id=current_cid, q=search_query) }}" class="seg-btn {% if current_status == 'already_solved' %}is-active{% endif %}">Duplicate</a>
+      </div>
+
+      <!-- Challenge Filter -->
+      <select id="admin-chal-select" name="challenge_id" class="auto-submit-select" style="padding: 6px 10px; background: rgba(10, 15, 22, 0.9); border: 1px solid var(--border); color: var(--text-primary); border-radius: 4px; font-size: 0.82rem;">
+        <option value="">All Challenges</option>
+        {% for ch in challenges %}
+        <option value="{{ ch.id }}" {% if current_cid == ch.id %}selected{% endif %}>{{ ch.category }} // {{ ch.title }}</option>
+        {% endfor %}
+      </select>
+      {% if current_status %}
+      <input type="hidden" name="status" value="{{ current_status }}">
+      {% endif %}
+    </div>
+
+    <!-- Keyword Search -->
+    <div style="display: flex; gap: 8px; align-items: center;">
+      <input type="search" name="q" value="{{ search_query }}" placeholder="Filter player, flag, or IP…" style="padding: 6px 12px; min-width: 220px; background: rgba(10, 15, 22, 0.9); border: 1px solid var(--border); color: var(--text-primary); border-radius: 4px; font-size: 0.82rem;">
+      <button type="submit" class="btn small">Filter</button>
+      {% if current_status or current_cid or search_query %}
+      <a href="{{ url_for('admin_submissions') }}" class="btn small" title="Clear all filters">Reset</a>
+      {% endif %}
+    </div>
+  </div>
+</form>
+
+<!-- Submissions Table -->
+<div class="panel table-wrap">
+  <div class="panel-head">
+    <h2>Attempt Log</h2>
+    <span class="muted" id="table-subtitle">Showing latest {{ submissions|length }} submissions</span>
+  </div>
+  <table class="data-table" id="submissions-table">
+    <thead>
+      <tr>
+        <th style="width: 130px;">Time (UTC)</th>
+        <th>Player</th>
+        <th>Team</th>
+        <th>Challenge</th>
+        <th>Status</th>
+        <th>Submitted String</th>
+        <th style="width: 130px;">IP Address</th>
+      </tr>
+    </thead>
+    <tbody id="submissions-tbody">
+    {% for s in submissions %}
+      <tr data-sub-id="{{ s.id }}">
+        <td class="muted mono" style="font-size: 0.8rem;">{{ s.created.strftime('%H:%M:%S') if s.created else '—' }}</td>
+        <td>
+          <span class="player-cell">
+            <span class="avatar small">{{ s.user.username[0]|upper }}</span>
+            <a href="{{ url_for('admin_submissions', user_id=s.user.id) }}" style="color: inherit; text-decoration: none;" title="Filter attempts by this player">{{ s.user.username }}</a>
+          </span>
+        </td>
+        <td class="muted">{{ s.team.name if s.team else (s.user.team.name if s.user.team else '—') }}</td>
+        <td>
+          <a href="{{ url_for('admin_submissions', challenge_id=s.challenge.id) }}" style="color: inherit; text-decoration: none;" title="Filter by challenge">{{ s.challenge.title }}</a>
+        </td>
+        <td>
+          {% if s.status == 'correct' %}
+          <span class="tag on" style="font-size: 0.72rem; padding: 2px 7px; border-radius: 4px; background: rgba(34, 197, 94, 0.18); color: #4ade80; border: 1px solid rgba(34, 197, 94, 0.4);">CORRECT</span>
+          {% elif s.status == 'wrong' %}
+          <span class="tag danger" style="font-size: 0.72rem; padding: 2px 7px; border-radius: 4px; background: rgba(239, 68, 68, 0.18); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.4);">WRONG</span>
+          {% else %}
+          <span class="tag warn" style="font-size: 0.72rem; padding: 2px 7px; border-radius: 4px; background: rgba(234, 179, 8, 0.18); color: #facc15; border: 1px solid rgba(234, 179, 8, 0.4);">ALREADY</span>
+          {% endif %}
+        </td>
+        <td class="mono" style="font-size: 0.8rem; max-width: 280px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="{{ s.provided_flag }}">
+          <code>{{ s.provided_flag }}</code>
+        </td>
+        <td class="mono muted" style="font-size: 0.78rem;">
+          <a href="{{ url_for('admin_submissions', q=s.ip_address) }}" style="color: inherit; text-decoration: none;" title="Search all attempts from this IP">{{ s.ip_address or '—' }}</a>
+        </td>
+      </tr>
+    {% else %}
+      <tr id="empty-row"><td colspan="7"><div class="table-empty">No flag attempts recorded yet.</div></td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

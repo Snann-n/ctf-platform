@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block title %}Rules of Engagement · {{ platform_name }}{% endblock %}
+
+{% block content %}
+<section class="page-head">
+  <div>
+    <p class="eyebrow"><span class="live-dot" aria-hidden="true"></span> Tournament Protocols</p>
+    <h1>Rules of Engagement</h1>
+    <p class="muted page-sub">Operational guidelines, fair play directives, and Gauntlet mechanics for {{ platform_name }}.</p>
+  </div>
+  <div class="row actions-row">
+    <a class="btn primary" href="{{ url_for('challenges') }}">Challenges &rarr;</a>
+    {% if scoreboard_visible or (me and me.is_admin) %}
+    <a class="btn outline" href="{{ url_for('scoreboard') }}">Scoreboard</a>
+    {% endif %}
+  </div>
+</section>
+
+<!-- Main Tournament Rules -->
+<div class="panel" style="margin-bottom: 2.5rem; padding: clamp(1.25rem, 3vw, 2rem);">
+  <h2 style="margin: 0 0 1.25rem 0; font-size: 1.25rem; letter-spacing: 0.05em;">THE LOST HALF &ndash; CTF RULES &amp; REGULATIONS</h2>
+  <ol class="arena-rules" style="margin: 0; padding-left: 1.25rem; display: flex; flex-direction: column; gap: 1.25rem; line-height: 1.65;">
+    <li>
+      <strong>Fair Play &amp; Integrity:</strong> Flag sharing, cross-team collaboration, and unauthorized solution distribution will result in immediate disqualification and removal from the scoreboard. All challenges must be solved independently by your own team.
+    </li>
+    <li>
+      <strong>Scope &amp; Infrastructure Protection:</strong> Participants must attack only the challenge endpoints explicitly provided in the challenge briefs. Attacking the CTF platform infrastructure, including its web application, scoring engine, database, or admin interface, is strictly prohibited. Any participant found attacking the CTF platform or its web infrastructure will be immediately removed from the event. Denial-of-Service (DoS/DDoS) attacks against challenge instances or platform servers are strictly prohibited.
+    </li>
+    <li>
+      <strong>Submission Throttling:</strong> Flag submissions are limited to <strong>5 attempts per minute per player</strong>. Excessive automated brute-forcing or attempts to bypass submission limits may result in a temporary cooldown or further penalties.
+    </li>
+    <li>
+      <strong>Infinity Gauntlet Assembly:</strong> Teams must solve the required number of challenges in each category to collect the corresponding Infinity Stone and secure it in their Nano Gauntlet. Each stone represents a completed challenge category.
+    </li>
+    <li>
+      <strong>Soul Stone Participation:</strong> The Soul Stone challenge is restricted to <strong>one designated member per team</strong>. Only that team member is permitted to participate in and attempt the Soul Stone challenge. Teams must follow the organizers' instructions regarding participation.
+    </li>
+    <li>
+      <strong>Executing the Snap &ndash; Victory Condition:</strong> The first team to collect all six Infinity Stones, secure them in their Gauntlet sockets, and successfully execute the Snap at the designated pedestal will be declared the <strong>winner of THE LOST HALF CTF</strong>.<br><br>
+      If no team successfully collects all six Infinity Stones and executes the Snap before the competition ends, winners will be determined based on the total points accumulated from individual challenges. The team with the highest total points will be declared the winner. Standard tie-breaker rules will apply.
+    </li>
+    <li>
+      <strong>Permitted Tooling:</strong> Security tools including disassemblers (Ghidra, IDA), web interceptors (Burp Suite, OWASP ZAP), network analyzers (Wireshark), debuggers (GDB), and scripting libraries (pwntools, Python) are permitted. Automated crawlers and unthrottled fuzzers targeting shared infrastructure are prohibited.
+    </li>
+    <li>
+      <strong>Scoreboard &amp; Tie-Breakers:</strong> Points are awarded immediately upon successful verification of flag submissions. In the event of a tie in total points, the team with the earlier verified submission timestamp will receive the higher rank.
+    </li>
+    <li>
+      <strong>Support &amp; Marshals:</strong> If a challenge service or container appears to be offline or malfunctioning, participants must report the issue to the organizers immediately. Decisions made by tournament marshals regarding rule interpretations, violations, and penalties are final.
+    </li>
+  </ol>
+</div>
+
+<div class="row" style="margin-bottom: 3rem; gap: 1rem;">
+  <a class="btn primary large" href="{{ url_for('challenges') }}">Access Challenges &rarr;</a>
+  {% if scoreboard_visible or (me and me.is_admin) %}
+  <a class="btn outline large" href="{{ url_for('scoreboard') }}">View Scoreboard</a>
+  {% endif %}
+</div>
+{% endblock %}

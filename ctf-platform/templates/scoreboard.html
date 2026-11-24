@@ -5,7 +5,7 @@
   <div>
     <p class="eyebrow">{% if scoreboard_visible %}<span class="live-dot" aria-hidden="true"></span> {% endif %}Standings</p>
     <h1>Scoreboard</h1>
-    <p class="muted page-sub">Live ranking of every {{ 'team' if team_mode else 'operator' }} in the arena.</p>
+    <p class="muted page-sub">Live ranking of every {{ 'team' if team_mode else 'player' }} in the arena.</p>
   </div>
   <div class="row actions-row">
     {% if scoreboard_visible %}
@@ -13,11 +13,11 @@
     {% else %}
     <span class="tag warn">Hidden from players</span>
     {% endif %}
-    <span class="tag">{{ rows|length }} {{ 'team' if team_mode else 'operator' }}{{ '' if rows|length == 1 else 's' }}</span>
+    <span class="tag">{{ rows|length }} {{ 'team' if team_mode else 'player' }}{{ '' if rows|length == 1 else 's' }}</span>
   </div>
 </section>
 
-{% if not scoreboard_visible %}
+{% if not scoreboard_visible and me and me.is_admin %}
 <div class="notice">
   <span class="notice-icon" aria-hidden="true">&#9888;</span>
   <div>
@@ -46,7 +46,7 @@
     <span class="podium-rank">{{ 'Champion' if loop.index == 1 else ('Runner-up' if loop.index == 2 else 'Third place') }}</span>
     <div class="podium-name">
       <span class="podium-avatar">{{ r.name[0]|upper }}</span>
-      <h2>{{ r.name }}{% if r.is_me %}<span class="you-tag">you</span>{% endif %}</h2>
+      <h2>{{ r.name }}{% if r.is_me %}<span class="you-tag">you</span>{% endif %}{% if r.snapped %}<span class="sb-snap-badge" title="Executed the Quantum Snap">⚡ SNAPPED</span>{% endif %}</h2>
     </div>
     <div class="podium-score">{{ r.score }} <span>pts</span></div>
     <p class="podium-meta">{{ r.solves }} solve{{ '' if r.solves == 1 else 's' }}{% if r.last %} · last solve {{ r.last.strftime('%d %b %H:%M') }}{% endif %}</p>
@@ -60,7 +60,7 @@
     <span class="muted">Ranked by score, then earliest last solve</span>
   </div>
   <table class="data-table scoreboard-table">
-    <thead><tr><th class="num">Rank</th><th>{{ 'Team' if team_mode else 'Player' }}</th><th class="num">Solves</th><th class="num">Score</th><th>Last solve (UTC)</th></tr></thead>
+    <thead><tr><th class="num">Rank</th><th>{{ 'Team' if team_mode else 'Player' }}</th><th class="num">Solves</th><th>Infinity Stones</th><th class="num">Score</th><th>Last solve (UTC)</th></tr></thead>
     <tbody>
     {% for r in rows %}
       <tr class="{{ 'me' if r.is_me }} {{ 'podium podium-' ~ loop.index if loop.index <= 3 }}">
@@ -68,10 +68,17 @@
         <td>
           <span class="player-cell">
             <span class="avatar small">{{ r.name[0]|upper }}</span>
-            <span>{{ r.name }}{% if r.is_me %}<span class="you-tag">you</span>{% endif %}</span>
+            <span>{{ r.name }}{% if r.is_me %}<span class="you-tag">you</span>{% endif %}{% if r.snapped %}<span class="sb-snap-badge" title="Executed the Quantum Snap">⚡ SNAPPED</span>{% endif %}</span>
           </span>
         </td>
         <td class="num">{{ r.solves }}</td>
+        <td>
+          <div class="sb-stone-cluster" title="Collected Infinity Stones">
+            {% for sk, sc, sn in [('power', '#a855f7', 'Power'), ('space', '#3b82f6', 'Space'), ('reality', '#ef4444', 'Reality'), ('mind', '#eab308', 'Mind'), ('soul', '#f97316', 'Soul'), ('time', '#22c55e', 'Time')] %}
+            <span class="sb-stone-pip{% if r.stones and r.stones.get(sk) %} is-unlocked{% endif %}" style="--stone: {{ sc }};" title="{{ sn }} Stone: {{ 'Mounted' if r.stones and r.stones.get(sk) else 'Locked' }}"></span>
+            {% endfor %}
+          </div>
+        </td>
         <td class="num score-cell">{{ r.score }}</td>
         <td class="muted">{{ r.last.strftime('%Y-%m-%d %H:%M') if r.last else '—' }}</td>
       </tr>

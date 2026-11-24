@@ -1,36 +1,105 @@
-<section class="stone-panel panel{% if stones_complete %} is-complete{% endif %}"
-         id="stone-panel" aria-labelledby="stone-title">
-  <div class="stone-head">
-    <div class="stone-head-copy">
-      <p class="eyebrow">Stone hunt</p>
-      <h2 id="stone-title">The six Infinity Stones</h2>
-      <p class="muted stone-sub">Claim each stone by solving {{ stone_required }} challenges in its category &mdash; extra challenges are optional. Collect all six and the Snap unlocks.</p>
-    </div>
-    <div class="stone-score" title="Stones collected">
-      <b id="stones-count">{{ stones_collected }}</b><span>/6</span>
-    </div>
+{# Coordinates calibrated to physical socket rings on 1024px Infinity Gauntlet. #}
+{% set sockets = {'time': (268,470,24,'#22c55e','Time Stone', 'Thumb'), 'power': (405,340,27,'#a855f7','Power Stone', 'Index'), 'space': (492,328,30,'#3b82f6','Space Stone', 'Middle'), 'reality': (592,338,30,'#ef4444','Reality Stone', 'Ring'), 'soul': (678,362,28,'#f97316','Soul Stone', 'Pinky'), 'mind': (530,482,48,'#eab308','Mind Stone', 'Dorsal Core')} %}
+
+<div class="gauntlet-command-pod" id="stone-panel">
+  <!-- Gauntlet Stage (1024x1024 Vector Canvas) -->
+  <div class="gauntlet-stage" id="gauntlet-stage" data-base-empty="{{ url_for('static', filename='img/gauntlet_empty.png') }}" data-base-overcharge="{{ url_for('static', filename='img/gauntlet_overcharge.png') }}">
+    <canvas id="gauntlet-arc-canvas" class="gauntlet-arc-canvas" width="1024" height="1024" aria-hidden="true"></canvas>
+    <img class="gauntlet-image" id="gauntlet-image" src="{{ url_for('static', filename='img/gauntlet_empty.png') }}" width="1024" height="1024" alt="Stark Nano Gauntlet with six interactive stone sockets" fetchpriority="high">
+    
+    <svg class="gauntlet-overlay" id="gauntlet-svg-overlay" viewBox="0 0 1024 1024" aria-label="Stone sockets">
+      <defs>
+        <radialGradient id="socket-bed">
+          <stop stop-color="#030405"/>
+          <stop offset=".8" stop-color="#12110c"/>
+          <stop offset="1" stop-color="#69532a"/>
+        </radialGradient>
+        {% for s in stones %}
+        <radialGradient id="glow-{{ s.key }}">
+          <stop stop-color="{{ sockets[s.key][3] }}" stop-opacity=".85"/>
+          <stop offset="1" stop-color="{{ sockets[s.key][3] }}" stop-opacity="0"/>
+        </radialGradient>
+        <clipPath id="gem-clip-{{ s.key }}">
+          <circle cx="{{ sockets[s.key][0] }}" cy="{{ sockets[s.key][1] }}" r="{{ sockets[s.key][2] }}"/>
+        </clipPath>
+        {% endfor %}
+      </defs>
+
+      <!-- Energy lines from Knuckle Sockets to Mind Stone -->
+      {% for s in stones %}{% set x,y,r,color,name,pos = sockets[s.key] %}
+      {% if s.key != 'mind' %}
+      <path class="laser-conduit{% if s.unlocked %} is-earned{% endif %}" data-conduit="{{ s.key }}" d="M {{ x }} {{ y }} Q {{ x }} 482 530 482" fill="none" stroke="{{ color }}" stroke-width="2.5" style="--stone: {{ color }};"/>
+      {% endif %}
+      {% endfor %}
+
+      <!-- Calibrated Knuckle Sockets -->
+      {% for s in stones %}{% set x,y,r,color,name,pos = sockets[s.key] %}{% set progress = ([s.solved,s.required]|min) / s.required if s.required else 0 %}
+      <g id="stone-{{ s.key }}" class="gauntlet-socket{% if s.unlocked %} is-earned{% endif %}{% if s.is_sacrificed %} is-sacrificed{% endif %}" data-stone="{{ s.key }}" data-cat="{{ s.cat }}" data-solved="{{ s.solved }}" data-required="{{ s.required }}" data-mount-time="{{ s.mounted_at|default('Mounted' if s.unlocked else 'Not mounted') }}" tabindex="0" role="button" aria-label="{{ s.name }} Stone, {{ s.solved }}/{{ s.required }} solved. Filter {{ s.cat }}" style="--stone: {{ color }}; --stone-rgb: {{ s.rgb }}">
+        <title>{{ s.name }} Stone · {{ s.solved }}/{{ s.required }} solved · {{ 'Mounted' if s.unlocked else 'Locked' }}</title>
+        <!-- Socket Housing Ring -->
+        <circle cx="{{ x }}" cy="{{ y }}" r="{{ r }}" fill="rgba(8, 10, 15, 0.45)" stroke="rgba(228, 182, 91, 0.45)" stroke-width="1.5"/>
+        <!-- Arc Progress Indicator -->
+        <circle class="socket-progress" cx="{{ x }}" cy="{{ y }}" r="{{ r+5 }}" fill="none" stroke="{{ color }}" stroke-width="3" pathLength="100" stroke-dasharray="100" stroke-dashoffset="{{ 100 - progress*100 }}" transform="rotate(-90 {{ x }} {{ y }})"/>
+        <!-- Photorealistic Gem Texture -->
+        <image class="mounted-gem" href="{{ url_for('static', filename='img/gem_' ~ s.key ~ '_photoreal.png') }}" x="{{ x-r }}" y="{{ y-r }}" width="{{ r*2 }}" height="{{ r*2 }}" clip-path="url(#gem-clip-{{ s.key }})"/>
+        <!-- Radiant Stone Glow -->
+        <circle class="socket-glow" cx="{{ x }}" cy="{{ y }}" r="{{ r*1.75 }}" fill="url(#glow-{{ s.key }})" pointer-events="none"/>
+      </g>
+      {% endfor %}
+    </svg>
   </div>
 
-  <ol class="stone-list">
-    {% for s in stones %}
-    <li class="stone{% if s.unlocked %} is-earned{% endif %}" id="stone-{{ s.key }}"
-        data-stone="{{ s.key }}" data-cat="{{ s.cat }}"
-        title="{{ s.solved }} of {{ s.total }} solved &middot; {{ s.required }} needed"
-        style="--stone: {{ s.color }}; --stone-rgb: {{ s.rgb }};">
-      <span class="stone-gem" aria-hidden="true"></span>
-      <span class="stone-name">{{ s.name }} Stone</span>
-      <span class="stone-prog">
-        {% set counted = [s.solved, s.required]|min %}
-        <span class="stone-bar" aria-hidden="true"><i style="width: {{ ((counted / s.required) * 100)|round|int if s.required else 0 }}%"></i></span>
-        <span class="stone-frac mono">{{ s.solved }}/{{ s.total }}</span>
-        <span class="stone-state">{{ 'Collected' if s.unlocked else 'Locked' }}</span>
+  <!-- Snap Activation Bar -->
+  <div class="snap-pedestal-chassis{% if not stones_complete and not (me and me.is_admin) %} is-compact{% endif %}" id="snap-zone">
+    {% if stones_complete or (me and me.is_admin) %}
+    <div class="snap-pedestal-status">
+      <div class="snap-status-pill mono is-armed">
+        <span class="status-indicator-dot" aria-hidden="true"></span>
+        <span class="status-indicator-text">{% if user_snapped %}TIMELINE RESTORED // SNAP COMPLETED{% elif me and me.is_admin and not stones_complete %}ADMIN PREVIEW // 6 STONES ARMED{% else %}ALL 6 STONES GATHERED{% endif %}</span>
+      </div>
+      <div class="snap-status-metrics mono">
+        <span class="mounted-metric"><strong>{{ stones_collected if not (me and me.is_admin and not stones_complete) else 6 }}</strong> / 6 Stones Unlocked</span>
+        <span class="ready-badge">{% if user_snapped %}RESTORED{% else %}SNAP READY{% endif %}</span>
+      </div>
+    </div>
+
+    <!-- The Snap Trigger Button -->
+    <button class="snap-trigger-btn mono is-ready" id="snap-btn" type="button">
+      <span class="snap-btn-glow" aria-hidden="true"></span>
+      <span class="snap-btn-content">
+        <svg class="snap-btn-icon" viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M7 2v11h3v9l7-12h-4l4-8z"/></svg>
+        <strong>{% if user_snapped %}REPLAY THE SNAP{% else %}EXECUTE THE SNAP{% endif %}</strong>
       </span>
-    </li>
-    {% endfor %}
-  </ol>
+    </button>
+    <p class="snap-feedback-note mono muted" id="snap-feedback" role="status"></p>
 
-  <div class="snap-zone" id="snap-zone"{% if not stones_complete %} hidden{% endif %}>
-    <button class="snap-btn" id="snap-btn" type="button">SNAP</button>
-    <p class="muted snap-note">All six stones. One snap.</p>
+    <!-- Interactive Inspection -->
+    <div class="socket-telemetry-hud">
+      <div class="hud-meta-row">
+        <span class="hud-label mono">GAUNTLET STATUS:</span>
+      </div>
+      <p id="socket-inspection" class="mono muted" role="status">{% if user_snapped %}Snap executed. Universe restored. Replay anytime.{% else %}All 6 stones gathered. Snap is ready.{% endif %}</p>
+    </div>
+    {% else %}
+    <!-- Gauntlet Status Bar -->
+    <div class="snap-standby-bar mono">
+      <div class="standby-status-item">
+        <span class="standby-dot" aria-hidden="true"></span>
+        <span class="standby-label">STONES:</span>
+        <strong class="standby-ratio"><span id="snap-stones-ratio">{{ stones_collected }}</span> / 6 UNLOCKED</strong>
+      </div>
+      <div class="standby-status-aux">
+        {% if active_sacrifice %}
+        <span class="standby-sacrificed mono" id="sacrificial-telemetry-tag"><span class="sacrificed-pip" aria-hidden="true"></span>{{ sacrificed_stone_info.name|upper }} SACRIFICED</span>
+        {% endif %}
+        <span class="standby-needed" id="snap-stones-needed">{{ 6 - stones_collected }} NEEDED</span>
+      </div>
+    </div>
+
+    <!-- Hidden elements preserving JS bindings without layout clutter -->
+    <button class="snap-trigger-btn mono" id="snap-btn" type="button" style="display: none;" disabled aria-hidden="true"></button>
+    <p class="snap-feedback-note mono muted" id="snap-feedback" style="display: none;" role="status"></p>
+    <p id="socket-inspection" class="mono muted" style="display: none;" role="status"></p>
+    {% endif %}
   </div>
-</section>
+</div>

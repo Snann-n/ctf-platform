@@ -1,0 +1,56 @@
+{
+  "time": {
+    "name": "Time Stone",
+    "color": "#22c55e",
+    "rgb": "34, 197, 94",
+    "x": 26.17,
+    "y": 45.90,
+    "r": 2.34,
+    "location": "Thumb"
+  },
+  "power": {
+    "name": "Power Stone",
+    "color": "#a855f7",
+    "rgb": "168, 85, 247",
+    "x": 39.55,
+    "y": 33.20,
+    "r": 2.64,
+    "location": "Index"
+  },
+  "space": {
+    "name": "Space Stone",
+    "color": "#3b82f6",
+    "rgb": "59, 130, 246",
+    "x": 48.05,
+    "y": 32.03,
+    "r": 2.93,
+    "location": "Middle"
+  },
+  "reality": {
+    "name": "Reality Stone",
+    "color": "#ef4444",
+    "rgb": "239, 68, 68",
+    "x": 57.81,
+    "y": 33.01,
+    "r": 2.93,
+    "location": "Ring"
+  },
+  "soul": {
+    "name": "Soul Stone",
+    "color": "#f97316",
+    "rgb": "249, 115, 22",
+    "x": 66.21,
+    "y": 35.35,
+    "r": 2.73,
+    "location": "Pinky"
+  },
+  "mind": {
+    "name": "Mind Stone",
+    "color": "#eab308",
+    "rgb": "234, 179, 8",
+    "x": 51.76,
+    "y": 47.07,
+    "r": 4.69,
+    "location": "Dorsal Core"
+  }
+}

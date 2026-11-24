@@ -1,0 +1,302 @@
+{% extends "admin/base.html" %}
+{% block admin %}
+<section class="page-head compact">
+  <div>
+    <div class="row align-center" style="gap: 0.5rem; margin-bottom: 0.25rem;">
+      <span class="eyebrow" style="color: #f59e0b;">CLIMAX SECTOR</span>
+      {% if sector_soul_state == 'live' %}
+      <span class="tag on">Sector Live</span>
+      {% elif sector_soul_state == 'scheduled' %}
+      <span class="tag warn">Sector Scheduled</span>
+      {% else %}
+      <span class="tag">Sector Locked</span>
+      {% endif %}
+    </div>
+    <h1>Soul Stone &amp; Vormir Altar</h1>
+    <p class="muted page-sub">Configure the climax Soul Stone challenge, virtual appliance (.OVA) credentials, download links, and monitor participant sacrifices.</p>
+  </div>
+  <div class="row actions-row">
+    <a class="btn small" href="{{ url_for('admin_challenges') }}">&larr; All challenges</a>
+    <a class="btn primary small" href="{{ url_for('challenges') }}" target="_blank">Preview in Arena &#8599;</a>
+  </div>
+</section>
+
+<!-- Top Stat Cards -->
+<div class="stats profile-stats-grid" style="margin-bottom: 1.5rem;">
+  <div class="stat-card">
+    <span class="stat-label">Target Challenge</span>
+    <b class="stat-value highlight-score">
+      {% if soul_ch %}{{ soul_ch.points }} pts{% else %}<span class="muted" style="font-size: 1.1rem;">Not Deployed</span>{% endif %}
+    </b>
+    <span class="stat-sub">{% if soul_ch %}{{ soul_ch.title|truncate(25) }}{% else %}Awaiting target setup{% endif %}</span>
+  </div>
+  <div class="stat-card">
+    <span class="stat-label">Active Sacrifices</span>
+    <b class="stat-value" style="color: #f59e0b;">{{ active_sacrifices_count }}</b>
+    <span class="stat-sub">players currently at Vormir</span>
+  </div>
+  <div class="stat-card">
+    <span class="stat-label">Covenants Fulfilled</span>
+    <b class="stat-value" style="color: #22c55e;">{{ restored_sacrifices_count }}</b>
+    <span class="stat-sub">stones successfully restored</span>
+  </div>
+  <div class="stat-card accent">
+    <span class="stat-label">Total Solves</span>
+    <b class="stat-value">{{ solves_count }}</b>
+    <span class="stat-sub">Soul Stone flags captured</span>
+  </div>
+</div>
+
+<form method="post" enctype="multipart/form-data" class="soul-admin-form">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+  <div class="form-layout">
+    <div class="panel form-main">
+      
+      <!-- Virtual Machine Appliance & Credentials -->
+      <div class="section-header-row" style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.75rem;">
+        <div>
+          <h2 class="section-title" style="margin: 0; color: #f59e0b;">Virtual Machine Appliance (.OVA) &amp; Access</h2>
+          <p class="hint" style="margin-top: 0.25rem;">Details provided to participants upon completing their sacrifice at Vormir.</p>
+        </div>
+        <span class="tag warn" style="font-family: monospace;">SOUL RECON SPEC</span>
+      </div>
+
+      <label for="soul_ova_url">Appliance Direct Download URL</label>
+      <input id="soul_ova_url" name="soul_ova_url" type="url" value="{{ soul_ova_url }}" placeholder="https://storage.googleapis.com/... or Google Drive / Mega / S3 link">
+      <p class="hint">Direct download link for large .OVA files. If left blank and an attachment is uploaded below, the platform's bundled attachment link is used automatically.</p>
+
+      <div class="row form-row">
+        <div class="grow">
+          <label for="soul_ova_filename">OVA Display Filename</label>
+          <input id="soul_ova_filename" name="soul_ova_filename" type="text" value="{{ soul_ova_filename }}" placeholder="Vormir_RedSkull_Ransomware.ova">
+        </div>
+        <div class="grow">
+          <label for="soul_ova_filesize">Appliance File Size</label>
+          <input id="soul_ova_filesize" name="soul_ova_filesize" type="text" value="{{ soul_ova_filesize }}" placeholder="1.8 GB">
+        </div>
+      </div>
+
+      <label for="soul_ova_sha256">Appliance SHA-256 Checksum</label>
+      <input id="soul_ova_sha256" name="soul_ova_sha256" type="text" class="mono" value="{{ soul_ova_sha256 }}" placeholder="4b92c4819d9c22883ef4b14d5e2190bb466395ecb548bdf12903ff692482315a">
+      <p class="hint">Participants can use this checksum to verify their downloaded machine's integrity.</p>
+
+      <div class="divider"></div>
+
+      <div class="row form-row">
+        <div class="grow">
+          <label for="soul_vm_user">VM Login Username</label>
+          <input id="soul_vm_user" name="soul_vm_user" type="text" class="mono" value="{{ soul_vm_user }}" placeholder="operator">
+        </div>
+        <div class="grow">
+          <label for="soul_vm_pass">VM Login Password</label>
+          <input id="soul_vm_pass" name="soul_vm_pass" type="text" class="mono" value="{{ soul_vm_pass }}" placeholder="V0rm1r_R4ns0m_2026!">
+        </div>
+      </div>
+
+      <label for="soul_vm_scenario">VM Scenario / Forensic Briefing</label>
+      <textarea id="soul_vm_scenario" name="soul_vm_scenario" rows="3" placeholder="Brief participants on what the machine contains, the ransomware infection, and what artifacts to reverse...">{{ soul_vm_scenario }}</textarea>
+      <p class="hint">Displayed inside the unlocked Vormir pod to guide participants on the ransomware challenge environment.</p>
+
+      <div class="divider"></div>
+
+      <!-- Challenge Target Definition -->
+      <div class="section-header-row" style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.75rem;">
+        <div>
+          <h2 class="section-title" style="margin: 0;">Soul Stone Challenge Target</h2>
+          <p class="hint" style="margin-top: 0.25rem;">The official challenge target scored in the arena when contestants recover the flag.</p>
+        </div>
+        {% if soul_ch %}
+        <span class="tag on">TARGET DEPLOYED (ID: #{{ soul_ch.id }})</span>
+        {% else %}
+        <span class="tag warn">NOT YET CREATED</span>
+        {% endif %}
+      </div>
+
+      <label for="title">Challenge Title</label>
+      <input id="title" name="title" type="text" required maxlength="120" value="{{ soul_ch.title if soul_ch else 'Vormir: Red Skull Ransomware Decryptor' }}" placeholder="Vormir: Red Skull Ransomware Decryptor">
+
+      <div class="row form-row">
+        <div class="grow">
+          <label for="points">Points Awarded</label>
+          <input id="points" name="points" type="number" min="1" max="10000" required value="{{ soul_ch.points if soul_ch else 1000 }}">
+        </div>
+        <div class="grow">
+          <label for="flag">Master Flag</label>
+          <input id="flag" name="flag" type="text" class="mono" required maxlength="255" value="{{ soul_ch.flag if soul_ch else 'flag{v0rm1r_s0ul_f0r_4_s0ul_2026}' }}" placeholder="flag{...}">
+        </div>
+      </div>
+
+      <label for="description">Target Description &amp; Objective</label>
+      <textarea id="description" name="description" rows="4" placeholder="Describe the challenge objective, victim environment, and instructions...">{{ soul_ch.description if soul_ch else 'Infected workstation with active ransomware. The victim filesystem is encrypted. Reverse the ransomware decryptor or analyze memory dumps to recover the master flag.' }}</textarea>
+
+      <label for="hints">Hints <span class="label-optional">optional (one per line)</span></label>
+      <textarea id="hints" name="hints" rows="2" placeholder="One hint per line...">{{ soul_ch.hints if soul_ch and soul_ch.hints else '' }}</textarea>
+
+      <label for="url">Instance Link <span class="label-optional">optional</span></label>
+      <input id="url" name="url" type="url" value="{{ soul_ch.url if soul_ch and soul_ch.url else '' }}" placeholder="https://instance.example.com">
+
+      <label for="attachment">Challenge Attachment File <span class="label-optional">optional</span></label>
+      <label class="upload-zone small" for="attachment">
+        <span class="upload-icon" aria-hidden="true">&#8682;</span>
+        <span class="upload-title">Attach challenge file / artifact</span>
+        <span class="upload-hint">OVA, ZIP, PCAP, or binary · up to 25 MB</span>
+        <span class="upload-name" id="upload-name">No file selected</span>
+      </label>
+      <input id="attachment" name="attachment" type="file" class="sr-only" data-file-input>
+
+      {% if soul_ch and soul_ch.file_name %}
+      <div class="current-file" style="margin-top: 0.75rem;">
+        <div class="current-file-info">
+          <span class="current-file-icon" aria-hidden="true">&#128206;</span>
+          <div>
+            <b>{{ soul_ch.file_original }}</b>
+            <span class="muted">{% if soul_ch.file_size %}{{ soul_ch.file_size|filesizeformat }} · {% endif %}currently attached</span>
+          </div>
+        </div>
+        <label class="check remove-check">
+          <input type="checkbox" name="remove_file" value="1">
+          Remove attachment
+        </label>
+      </div>
+      {% endif %}
+
+      <div class="divider"></div>
+
+      <!-- Sector & Altar Policy -->
+      <h2 class="section-title">Sector Release &amp; Altar Policy</h2>
+      <div class="row form-row">
+        <div class="grow">
+          <label for="sector_soul_state">Soul Sector State</label>
+          <select id="sector_soul_state" name="sector_soul_state" class="mono">
+            <option value="live" {% if sector_soul_state == 'live' %}selected{% endif %}>🟢 Live (Available Now)</option>
+            <option value="scheduled" {% if sector_soul_state == 'scheduled' %}selected{% endif %}>🟡 Scheduled (Drops at Time)</option>
+            <option value="locked" {% if sector_soul_state == 'locked' %}selected{% endif %}>🔴 Locked (Hidden from Contestants)</option>
+          </select>
+        </div>
+        <div class="grow">
+          <label for="sector_soul_release">Scheduled Release Time (UTC)</label>
+          <input id="sector_soul_release" name="sector_soul_release" type="text" class="mono" value="{{ sector_soul_release }}" placeholder="2026-11-15T12:00:00Z">
+        </div>
+      </div>
+
+      <label for="soul_sacrificed_stone">Default / Fallback Sacrificial Stone</label>
+      <select id="soul_sacrificed_stone" name="soul_sacrificed_stone" class="mono">
+        <option value="mind" {% if soul_sacrificed_stone == 'mind' %}selected{% endif %}>Mind Stone (Yellow)</option>
+        <option value="power" {% if soul_sacrificed_stone == 'power' %}selected{% endif %}>Power Stone (Purple)</option>
+        <option value="space" {% if soul_sacrificed_stone == 'space' %}selected{% endif %}>Space Stone (Blue)</option>
+        <option value="reality" {% if soul_sacrificed_stone == 'reality' %}selected{% endif %}>Reality Stone (Red)</option>
+      </select>
+      <p class="hint">Fallback stone used for sacrifice requirements if dynamic assignment is unavailable.</p>
+
+    </div>
+
+    <!-- Sidebar actions & details -->
+    <aside class="panel form-side">
+      <h2 class="section-title">Save Changes</h2>
+      <p class="hint">Update the appliance download credentials, challenge target, and sector state in one step.</p>
+      
+      <button class="btn primary block" type="submit" style="margin-bottom: 1rem;">
+        Save Soul Stone Config
+      </button>
+
+      <div class="divider"></div>
+
+      <h3 style="font-size: 0.95rem; margin-bottom: 0.5rem;">Target Visibility</h3>
+      <label class="check" style="margin-bottom: 0.75rem;">
+        <input type="checkbox" name="visible" value="1" {% if not soul_ch or soul_ch.visible %}checked{% endif %}>
+        Challenge target is visible in arena
+      </label>
+
+      <div class="divider"></div>
+
+      <div class="soul-admin-lore-card">
+        <h4 style="margin: 0 0 0.5rem; color: #f59e0b; font-size: 0.85rem; letter-spacing: 0.05em; text-transform: uppercase;">Altar Mechanics Overview</h4>
+        <ul style="padding-left: 1.1rem; margin: 0; font-size: 0.8rem; color: var(--text-muted); line-height: 1.5;">
+          <li>Contestants must unlock at least 1 cornerstone (Power, Space, Reality, Mind).</li>
+          <li>Contestants trade their designated stone at the Altar to receive the VM download &amp; credentials.</li>
+          <li>Submitting the flag awards the Soul Stone AND restores the traded stone to their Gauntlet!</li>
+        </ul>
+      </div>
+
+    </aside>
+  </div>
+</form>
+
+<!-- Vormir Altar Live Sacrifices Monitor -->
+<section class="panel table-wrap" style="margin-top: 1.5rem;">
+  <div class="panel-head" style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.5rem; padding: 1rem 1.25rem; border-bottom: 1px solid var(--hairline);">
+    <div>
+      <p class="eyebrow" style="color: #f59e0b;">Live Altar Status</p>
+      <h2 style="margin: 0;">Participant Sacrifices Ledger ({{ sacrifices|length }})</h2>
+    </div>
+    {% if sacrifices %}
+    <form method="post" action="{{ url_for('admin_soul_sacrifices_reset_all') }}" data-confirm="Reset ALL participant sacrifices across the platform? Contestants will need to sacrifice again to access the OVA.">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button class="btn small danger" type="submit">Reset All Sacrifices</button>
+    </form>
+    {% endif %}
+  </div>
+
+  {% if sacrifices %}
+  <table class="data-table">
+    <thead>
+      <tr>
+        <th>Participant</th>
+        <th>Mode / Team</th>
+        <th>Sacrificed Stone</th>
+        <th>Status</th>
+        <th>Sacrificed At (UTC)</th>
+        <th>Restored At (UTC)</th>
+        <th class="actions-col">Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for sac, u in sacrifices %}
+      <tr>
+        <td>
+          <strong>{{ u.username if u else ('User #' ~ sac.user_id) }}</strong>
+        </td>
+        <td>
+          {% if sac.team %}
+          <span class="tag on">{{ sac.team.name }}</span>
+          {% else %}
+          <span class="muted">Individual</span>
+          {% endif %}
+        </td>
+        <td>
+          <span class="chip cat-chip" style="color: #fff; background: rgba(245, 158, 11, 0.15); border-color: rgba(245, 158, 11, 0.35);">
+            {{ sac.sacrificed_stone|capitalize }} Stone
+          </span>
+        </td>
+        <td>
+          {% if sac.restored %}
+          <span class="tag on">&#10003; Covenant Fulfilled</span>
+          {% elif sac.active %}
+          <span class="tag warn">Active Sacrifice</span>
+          {% else %}
+          <span class="tag muted">Pending</span>
+          {% endif %}
+        </td>
+        <td class="muted mono">{{ sac.created.strftime('%Y-%m-%d %H:%M:%S') if sac.created else '—' }}</td>
+        <td class="muted mono">{{ sac.restored_at.strftime('%Y-%m-%d %H:%M:%S') if sac.restored_at else '—' }}</td>
+        <td>
+          <form method="post" action="{{ url_for('admin_soul_sacrifice_delete', sid=sac.id) }}" data-confirm="Reset sacrifice for this participant?">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="btn small" type="submit">Reset</button>
+          </form>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <div class="empty-state" style="padding: 3rem 1rem;">
+    <span class="empty-icon" aria-hidden="true">&#10022;</span>
+    <h2>No Sacrifices at the Altar Yet</h2>
+    <p class="muted">When contestants reach Vormir and trade a stone to unlock the Soul Stone OVA, their active sacrifice records will appear here.</p>
+  </div>
+  {% endif %}
+</section>
+
+{% endblock %}

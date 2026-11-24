@@ -1,100 +1,149 @@
 {% extends "base.html" %}
 {% block bodyclass %}home{% endblock %}
-{% block title %}{{ platform_name }} · Capture the flag{% endblock %}
+{% block title %}{{ platform_name }} &middot; Capture the flag{% endblock %}
+
+{% block ambient_bg %}
+<video id="ambient-video" class="ambient-portal-video" autoplay loop muted playsinline preload="metadata" poster="{{ url_for('static', filename='img/quantum_heist_right_poster.jpg') }}">
+  <source src="{{ url_for('static', filename='video/quantum_heist_right_seamless.mp4') }}" type="video/mp4">
+  <img class="ambient-portal-img" src="{{ url_for('static', filename='img/quantum_heist_right_poster.jpg') }}" alt="" loading="eager" decoding="async" />
+</video>
+<div class="ambient-overlay"></div>
+{% endblock %}
+
 {% block content %}
-<section class="home-hero">
+{# Section 1 (navigation) is supplied by base.html. #}
+<section class="home-hero" aria-labelledby="hero-title">
   <div class="home-hero-copy">
-    <span class="hero-badge"><span class="live-dot" aria-hidden="true"></span> Live arena <span class="hero-badge-sep">/</span> Capture the flag</span>
-    <h1>{{ platform_name }}</h1>
-    <p class="home-lede">{{ tagline }}</p>
-    <p class="home-sub">Recon the board, pull apart the intel, and submit the flag before the next operator does.</p>
+    <h1 id="hero-title">Six Stones. One Snap. Whatever It Takes.</h1>
+    <p class="home-lede">When the universe lost half its soul, the fight wasn't over. Lost Half brings operators into a high-stakes cyber arena to recover all six Infinity Stones. Infiltrate secure sectors across Web, Crypto, Forensics, and Reverse Engineering, mount the Stark Nano Gauntlet, and trigger the Snap before time runs out.</p>
     <div class="row hero-actions">
       {% if me %}
-        <a class="btn primary large" href="{{ url_for('challenges') }}">Enter the arena</a>
+        <a class="btn primary large" href="{{ url_for('rules') }}">Rules of Engagement &rarr;</a>
       {% else %}
-        {% if registration_open %}<a class="btn primary large" href="{{ url_for('register') }}">Create account</a>{% endif %}
-        <a class="btn large" href="{{ url_for('login') }}">Log in</a>
-      {% endif %}
-      {% if scoreboard_visible or (me and me.is_admin) %}
-      <a class="btn large ghost" href="{{ url_for('scoreboard') }}">Scoreboard</a>
+        {% if registration_open %}
+          <a class="btn primary large" href="{{ url_for('register') }}">Registration Open &mdash; Join Now</a>
+        {% else %}
+          <a class="btn primary large" href="{{ url_for('login') }}">Log In to Arena</a>
+        {% endif %}
       {% endif %}
     </div>
-    <div class="hero-tags" aria-label="Platform features">
-      <span>Target board</span>
-      <span>File drops</span>
-      <span>Resource links</span>
-      <span>Instant scoring</span>
-      {% if team_mode %}<span>Team scoring</span>{% endif %}
-      {% if stats.upcoming %}<span>{{ stats.upcoming }} scheduled</span>{% endif %}
-    </div>
-    <div class="hero-stats" aria-label="Arena totals">
-      <div class="hero-stat">
-        <span class="stat-ico" aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="7"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/><circle cx="12" cy="12" r="2"/></svg>
-        </span>
-        <span class="stat-body"><b>{{ stats.challenges }}</b><span>live targets</span></span>
-      </div>
-      <div class="hero-stat">
-        <span class="stat-ico" aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>
-        </span>
-        <span class="stat-body"><b>{{ stats.teams if team_mode else stats.players }}</b><span>{{ 'teams' if team_mode else 'operators' }}</span></span>
-      </div>
-      <div class="hero-stat">
-        <span class="stat-ico" aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4"/><path d="M5 4h11l-1.5 4L16 12H5"/></svg>
-        </span>
-        <span class="stat-body"><b>{{ stats.solves }}</b><span>flags captured</span></span>
-      </div>
+    <div class="hero-countdown-box mono" id="hero-countdown">
+      <span class="countdown-caption">TOURNAMENT KICKOFF:</span>
+      {% if event_start|default('') %}
+        Arena opens in <strong class="countdown" data-countdown-to="{{ event_start }}">Calculating&hellip;</strong>
+      {% elif event_end|default('') %}
+        Arena closes in <strong class="countdown" data-countdown-to="{{ event_end }}">Calculating&hellip;</strong>
+      {% else %}
+        <span class="muted">Schedule pending</span>
+      {% endif %}
     </div>
   </div>
-
-  <div class="hero-visual">
-    <div class="hero-orbit" aria-hidden="true"></div>
-    <div class="terminal-wrap">
-      <div class="terminal" aria-hidden="true">
-        <div class="terminal-bar">
-          <span class="terminal-dot red"></span>
-          <span class="terminal-dot amber"></span>
-          <span class="terminal-dot green"></span>
-          <span class="terminal-title">operator@arena: ~</span>
-        </div>
-        <div class="terminal-body mono">
-          <p><span class="t-prompt">$</span> ./arena --status</p>
-          <p class="t-out">[+] {{ stats.challenges }} target{{ '' if stats.challenges == 1 else 's' }} · {{ stats.players }} operator{{ '' if stats.players == 1 else 's' }} · {{ stats.solves }} capture{{ '' if stats.solves == 1 else 's' }}</p>
-          <p><span class="t-prompt">$</span> cat mission.txt</p>
-          <p class="t-out t-accent">{{ tagline }}</p>
-          <p><span class="t-prompt">$</span> whoami</p>
-          <p class="t-out">operator<span class="t-caret"></span></p>
-          <p class="t-out t-ok">[✓] channel secure — choose your target</p>
-        </div>
-        <div class="terminal-status mono">
-          <span><span class="status-dot" aria-hidden="true"></span> encrypted</span>
-          <span>mode: capture</span>
-          <span>{{ categories|length }} track{{ '' if categories|length == 1 else 's' }}</span>
-        </div>
-      </div>
-      <span class="float-chip chip-a" aria-hidden="true">{{ stats.challenges }} targets live</span>
-      <span class="float-chip chip-b" aria-hidden="true">{{ stats.solves }} flags captured</span>
-    </div>
+  <!-- Hero Portal Bay: Aligned directly over the background quantum tunnel -->
+  <div class="hero-portal-bay" id="hero-portal-bay" aria-label="Quantum Portal Focus Zone">
   </div>
 </section>
 
-{% include "_stones.html" %}
 
-<section class="home-cta">
+<section class="home-domains home-section" aria-labelledby="domains-title">
+  <p class="eyebrow">Infinity Stones</p>
+  <h2 id="domains-title">Six Stones</h2>
+  <div class="domain-grid">
+    {% for key, name, color in [
+      ('space', 'Space', '#3b82f6'),
+      ('power', 'Power', '#a855f7'),
+      ('reality', 'Reality', '#ef4444'),
+      ('mind', 'Mind', '#eab308'),
+      ('soul', 'Soul', '#f97316'),
+      ('time', 'Time', '#22c55e')
+    ] %}
+    <article class="domain-card" style="--stone: {{ color }};" aria-labelledby="domain-{{ key }}">
+      <img class="domain-gem" src="{{ url_for('static', filename='img/gem_' ~ key ~ '_photoreal.png') }}" alt="{{ name }} Stone" width="84" height="84" loading="lazy">
+      <h3 id="domain-{{ key }}">{{ name }} Stone</h3>
+      <span class="domain-requirement mono">Solve challenges to unlock</span>
+    </article>
+    {% endfor %}
+  </div>
+</section>
+
+<section class="home-how home-section" aria-labelledby="how-title">
+  <p class="eyebrow">Your mission</p>
+  <h2 id="how-title">How It Works</h2>
+  <ol class="mission-steps">
+    {% for title, description in [
+      ('Solve', 'Capture flags across the six security domains.'),
+      ('Mount', 'Earn 3 flags in a category to unlock its Infinity Stone on your Gauntlet.'),
+      ('Collect', 'Gather all six Infinity Stones to arm the Snap.'),
+      ('Snap', 'Trigger the Snap to complete the tournament and secure your victory.')
+    ] %}
+    <li><span class="step-number mono" aria-hidden="true">0{{ loop.index }}</span><h3>{{ title }}</h3><p>{{ description }}</p></li>
+    {% endfor %}
+  </ol>
+</section>
+
+<section class="home-live home-section" aria-labelledby="live-title" data-live-stats-url="{{ url_for('api_live_stats') }}">
+  <p class="eyebrow">Tournament Statistics</p>
+  <h2 id="live-title">Live Strip</h2>
+  <p class="muted" id="live-stats-status" role="status">Updates every 30 seconds.</p>
+  <div class="live-grid">
+    <div class="live-panel"><h3>Registered {{ 'teams' if team_mode else 'players' }}</h3><strong id="stat-operators">{{ stats.teams if team_mode else stats.players }}</strong></div>
+    <div class="live-panel"><h3>Captured flags</h3><strong id="stat-flags">{{ stats.solves }}</strong></div>
+    <div class="live-panel"><h3>Stones mounted</h3><strong id="stat-stones">{{ stats.stones_mounted|default('&mdash;'|safe) }}</strong></div>
+    <div class="live-panel live-leaders">
+      <h3>Top 3 {{ 'teams' if team_mode else 'players' }}</h3>
+      <ol id="live-top-three" data-visible="{{ 'true' if scoreboard_visible or (me and me.is_admin) else 'false' }}">
+        <li class="muted">{{ 'Loading standings…' if scoreboard_visible or (me and me.is_admin) else 'Standings are hidden.' }}</li>
+      </ol>
+      {% if scoreboard_visible or (me and me.is_admin) %}<a href="{{ url_for('scoreboard') }}">View scoreboard &rarr;</a>{% endif %}
+    </div>
+  </div>
+  <noscript><p class="muted">Enable JavaScript for live totals and standings.</p></noscript>
+</section>
+
+<section id="rules" class="home-rules" aria-labelledby="rules-title">
   <div>
-    <p class="eyebrow">Ready when you are</p>
-    <h2>The board is open.</h2>
-    <p class="muted">Bring your curiosity. The flags are waiting.</p>
+    <p class="eyebrow">Tournament Guidelines</p>
+    <h2 id="rules-title">Rules of Engagement</h2>
+    <ul class="arena-rules">
+      <li><strong>Fair Play &amp; Integrity:</strong> Flag sharing, cross-team collaboration, and unauthorized solution distribution result in immediate disqualification. Solves must be entirely your own team's work.</li>
+      <li><strong>Scope &amp; Infrastructure Protection:</strong> Attack only challenge endpoints explicitly provided. Denial-of-service (DoS/DDoS) against the platform infrastructure or scoring engine is strictly prohibited.</li>
+      <li><strong>Submission Throttling:</strong> Submissions are limited to <strong>5 attempts per minute per player</strong> to preserve tournament integrity.</li>
+      <li><strong>Soul Stone Participation:</strong> The Soul Stone trial is restricted to <strong>one designated member per team</strong>, requiring a temporary stone sacrifice that is restored upon solving.</li>
+      <li><strong>Permitted Tooling:</strong> Disassemblers (Ghidra, IDA), network analyzers (Wireshark), web interception proxies (Burp Suite, OWASP ZAP), and script libraries (pwntools, Python) are authorized.</li>
+    </ul>
+    <div style="margin-top: 1.5rem;">
+      <a class="btn outline" href="{{ url_for('rules') }}">View Full Rules of Engagement &rarr;</a>
+    </div>
   </div>
-  {% if me %}
-  <a class="btn primary large" href="{{ url_for('challenges') }}">Back to challenges</a>
+  <div class="home-faq" aria-labelledby="faq-title">
+    <h2 id="faq-title">Frequently Asked Questions</h2>
+    <details>
+      <summary>How do the Infinity Stones work?</summary>
+      <p>Challenges are grouped into categories corresponding to the Infinity Stones. Solving challenges in a category unlocks its stone on your Infinity Gauntlet. Unlocking all six stones allows you to execute the Snap.</p>
+    </details>
+    <details>
+      <summary>What is the Snap?</summary>
+      <p>Once all six stones are collected on your Gauntlet, you can execute the Snap. Executing the Snap records your victory on the scoreboard and completes the tournament.</p>
+    </details>
+    <details>
+      <summary>Can I participate solo or with a team?</summary>
+      <p>Both modes are supported. In solo mode, your individual score determines your rank. In team mode, teams are strictly limited to <strong>2–3 players</strong> who collaborate to mount stones and execute the Snap.</p>
+    </details>
+    <details>
+      <summary>What should I do if I need help?</summary>
+      <p>Tournament announcements and broadcast updates are delivered through the Alerts tab. For technical issues during the event, reach out to the organizers.</p>
+    </details>
+  </div>
+</section>
+<section class="home-cta" aria-labelledby="final-cta-title">
+  <div><p class="eyebrow">{{ tagline }}</p><h2 id="final-cta-title">The board is waiting. Take back what was lost.</h2></div>
+  {% if not me %}
+    {% if registration_open %}
+      <a class="btn primary large" href="{{ url_for('register') }}">Join the Tournament &rarr;</a>
+    {% else %}
+      <a class="btn primary large" href="{{ url_for('login') }}">Log In to Arena &rarr;</a>
+    {% endif %}
   {% else %}
-  <div class="row actions-row">
-    {% if registration_open %}<a class="btn primary large" href="{{ url_for('register') }}">Create account</a>{% endif %}
-    <a class="btn large" href="{{ url_for('login') }}">Log in</a>
-  </div>
+    <a class="btn primary large" href="#rules">Rules of Engagement &rarr;</a>
   {% endif %}
 </section>
 {% endblock %}

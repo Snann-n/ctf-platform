@@ -1,0 +1,175 @@
+{% extends "base.html" %}
+{% block title %}{{ user.username }} · Profile · {{ platform_name }}{% endblock %}
+{% block bodyclass %}profile-page{% endblock %}
+
+{% block content %}
+<section class="page-head profile-head">
+  <div class="profile-header-left">
+    <div class="profile-avatar" aria-hidden="true">{{ user.username[0]|upper }}</div>
+    <div>
+      <div class="profile-title-row">
+        <span class="eyebrow"><span class="live-dot" aria-hidden="true"></span> PLAYER PROFILE</span>
+        {% if user.is_admin %}<span class="tag warn">ADMINISTRATOR</span>{% endif %}
+        {% if user.team %}<a class="tag on" href="{{ url_for('team_home') }}">TEAM: {{ user.team.name }}</a>{% endif %}
+      </div>
+      <h1 class="profile-username">{{ user.username }}</h1>
+      <p class="muted page-sub mono">Registered: {{ user.created.strftime('%d %b %Y') if user.created else 'Active' }} &bull; Player ID: #{{ user.id }}</p>
+    </div>
+  </div>
+  <div class="row actions-row">
+    {% if is_self %}
+    <span class="tag on">Active Session</span>
+    {% endif %}
+    <a class="btn small" href="{{ url_for('scoreboard') }}">Scoreboard</a>
+    <a class="btn primary small" href="{{ url_for('challenges') }}">Enter Arena</a>
+  </div>
+</section>
+
+<!-- Player Key Metrics -->
+<div class="stats profile-stats-grid">
+  <div class="stat-card">
+    <span class="stat-label">Total Score</span>
+    <b class="stat-value highlight-score">{{ score }}</b>
+    <span class="stat-sub">accumulated points</span>
+  </div>
+  <div class="stat-card">
+    <span class="stat-label">Current Standing</span>
+    <b>#{{ rank }}</b>
+    <span class="stat-sub">event leaderboard rank</span>
+  </div>
+  <div class="stat-card">
+    <span class="stat-label">Challenges Solved</span>
+    <b>{{ solves|length }}</b>
+    <span class="stat-sub">verified flag submissions</span>
+  </div>
+  <div class="stat-card accent">
+    <span class="stat-label">Gauntlet Stones</span>
+    <b>{{ stones|selectattr('unlocked')|list|length }} / 6</b>
+    <span class="stat-sub">stones unlocked</span>
+  </div>
+</div>
+
+{% if snap %}
+<div class="panel snap-achievement-banner">
+  <div class="snap-badge-icon" aria-hidden="true">⚡</div>
+  <div>
+    <strong class="snap-badge-title mono">THE SNAP EXECUTED</strong>
+    <p class="snap-badge-desc">This player collected all six Infinity Stones and executed the Snap on {{ snap.created.strftime('%d %b %Y at %H:%M UTC') }}.</p>
+  </div>
+</div>
+{% endif %}
+
+<!-- Gauntlet Progress Grid -->
+<section class="panel profile-sectors-panel">
+  <div class="panel-head">
+    <div>
+      <p class="eyebrow">Infinity Gauntlet Progress</p>
+      <h2>Stone Breakdown</h2>
+    </div>
+    <span class="muted mono">Individual criteria per stone</span>
+  </div>
+
+  <div class="profile-stones-grid">
+    {% for s in stones %}
+    {% set b = category_breakdown.get(s.cat, {}) %}
+    {% set pct = ([s.solved, s.required]|min / s.required * 100) if s.required else 0 %}
+    <article class="profile-stone-card{% if s.unlocked %} is-unlocked{% endif %}" style="--stone: {{ s.color }};">
+      <div class="profile-stone-head">
+        <img class="profile-stone-gem" src="{{ url_for('static', filename='img/gem_' ~ s.key ~ '_photoreal.png') }}" width="32" height="32" alt="" loading="lazy">
+        <div>
+          <h3 class="profile-stone-name">{{ s.name }} Stone</h3>
+          <span class="profile-stone-domain mono">{{ s.cat }}</span>
+        </div>
+        <span class="profile-stone-status mono">
+          {% if s.unlocked %}
+          <span class="status-pip-secured" aria-hidden="true">&#10003;</span> UNLOCKED
+          {% else %}
+          {{ s.solved }} / {{ s.required }}
+          {% endif %}
+        </span>
+      </div>
+      <div class="profile-stone-track" aria-hidden="true">
+        <div class="profile-stone-fill" style="width: {{ pct }}%;"></div>
+      </div>
+    </article>
+    {% endfor %}
+  </div>
+</section>
+
+<!-- Solved Challenges Ledger -->
+<section class="panel table-wrap profile-solves-panel">
+  <div class="panel-head">
+    <div>
+      <p class="eyebrow">Operational History</p>
+      <h2>Captured Flags ({{ solves|length }})</h2>
+    </div>
+    <span class="muted">Solved challenges history</span>
+  </div>
+
+  {% if solves %}
+  <table class="data-table profile-solves-table">
+    <thead>
+      <tr>
+        <th>Challenge</th>
+        <th>Category</th>
+        <th class="num">Points</th>
+        <th>Timestamp (UTC)</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for ch, sat in solves %}
+      <tr>
+        <td>
+          <span class="table-title">{{ ch.title }}</span>
+        </td>
+        <td><span class="chip cat-chip">{{ ch.category }}</span></td>
+        <td class="num score-cell">+{{ ch.points }}</td>
+        <td class="muted mono">{{ sat.strftime('%Y-%m-%d %H:%M:%S') }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <div class="panel empty-state">
+    <span class="empty-icon" aria-hidden="true">&#9873;</span>
+    <h2>No flags captured yet</h2>
+    <p class="muted">Solve your first challenge in the arena to see your progress here.</p>
+    <a class="btn primary" href="{{ url_for('challenges') }}">View Challenges</a>
+  </div>
+  {% endif %}
+</section>
+
+<!-- Account Management (Only for Authenticated Self) -->
+{% if is_self %}
+<section class="panel profile-security-panel">
+  <div class="panel-head">
+    <div>
+      <p class="eyebrow">Account Security</p>
+      <h2>Change Password</h2>
+    </div>
+    <span class="muted">Update your operator authentication passkey</span>
+  </div>
+  <form method="post" class="profile-pw-form">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="form-row row">
+      <div class="grow">
+        <label for="current_password">Current Password</label>
+        <input id="current_password" name="current_password" type="password" required autocomplete="current-password" placeholder="••••••••">
+      </div>
+      <div class="grow">
+        <label for="new_password">New Password</label>
+        <input id="new_password" name="new_password" type="password" required minlength="8" autocomplete="new-password" placeholder="At least 8 characters">
+      </div>
+      <div class="grow">
+        <label for="confirm_password">Confirm New Password</label>
+        <input id="confirm_password" name="confirm_password" type="password" required minlength="8" autocomplete="new-password" placeholder="Repeat new password">
+      </div>
+    </div>
+    <div style="margin-top: 1rem;">
+      <button class="btn small" type="submit">Update Password</button>
+    </div>
+  </form>
+</section>
+{% endif %}
+
+{% endblock %}

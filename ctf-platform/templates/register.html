@@ -6,10 +6,10 @@
   <aside class="auth-visual">
     <span class="eyebrow"><span class="live-dot" aria-hidden="true"></span> Open enrollment</span>
     <h2>Join the roster.</h2>
-    <p>Claim a handle, pick your first target, and put your name on the board.</p>
+    <p>Choose a username, pick your first challenge, and climb the scoreboard.</p>
     <div class="auth-terminal mono" aria-hidden="true">
-      <p><span class="t-prompt">$</span> register --new-operator</p>
-      <p class="t-out">[ok] callsign available</p>
+      <p><span class="t-prompt">$</span> register --player</p>
+      <p class="t-out">[ok] username available</p>
       <p class="t-out t-accent">initialising profile<span class="t-caret"></span></p>
     </div>
     <ul class="auth-points">
@@ -20,11 +20,12 @@
   </aside>
 
   <div class="panel auth-card">
-    <span class="eyebrow">New operator</span>
+    <span class="eyebrow">New player</span>
     <h1>Create account</h1>
     <p class="muted auth-sub">Claim a handle, solve challenges, climb the board.</p>
     <form method="post">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="next" value="{{ request.args.get('next', '') }}">
       <label for="username">Username</label>
       <input id="username" name="username" type="text" required minlength="3" maxlength="24" pattern="[A-Za-z0-9_\-]+" value="{{ form.get('username', '') }}" autocomplete="username" placeholder="3–24 letters, numbers, _ or -">
       <label for="email">Email</label>

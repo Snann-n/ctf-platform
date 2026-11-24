@@ -9,6 +9,7 @@
   <div class="row actions-row">
     <a class="btn" href="{{ url_for('admin_challenge_new') }}">+ New challenge</a>
     <a class="btn" href="{{ url_for('admin_notifications') }}">Push notification</a>
+    <a class="btn" href="{{ url_for('admin_submissions') }}">&#9889; Submissions stream</a>
     <a class="btn primary" href="{{ url_for('admin_challenges') }}">Manage challenges</a>
   </div>
 </section>
@@ -49,6 +50,11 @@
     <b>{{ stats.solves }}</b>
     <span class="stat-sub">flags captured</span>
   </div>
+  <a class="stat-card stat-link" href="{{ url_for('admin_submissions') }}">
+    <span class="stat-label">Attempts</span>
+    <b>{{ stats.submissions }}</b>
+    <span class="stat-sub">{{ stats.wrong_submissions }} failed · stream</span>
+  </a>
 </div>
 
 <div class="panel table-wrap">
@@ -81,6 +87,7 @@
   </div>
   <div class="quick-links">
     <a class="btn small" href="{{ url_for('admin_export_solves') }}">Export solves CSV</a>
+    <a class="btn small" href="{{ url_for('admin_export_submissions') }}">Export submissions CSV</a>
     <a class="btn small" href="{{ url_for('admin_export_users') }}">Export users CSV</a>
     <a class="btn small" href="{{ url_for('admin_teams') }}">Manage teams</a>
     <a class="btn small" href="{{ url_for('admin_notifications') }}">Broadcast a message</a>

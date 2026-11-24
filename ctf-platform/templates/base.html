@@ -8,14 +8,127 @@
   <title>{% block title %}{{ platform_name }}{% endblock %}</title>
   <link rel="icon" href="{{ url_for('static', filename='favicon.svg') }}" type="image/svg+xml">
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}?v={{ static_version }}">
+  <style>
+    body.theme-arena {
+      --bg: #07090b;
+      --surface: #0d1115;
+      --hairline: rgba(255, 255, 255, 0.08);
+      --gold: #d4af37;
+      --power: #a855f7;
+      --space: #3b82f6;
+      --reality: #ef4444;
+      --soul: #f59e0b;
+      --mind: #facc15;
+      --time: #22c55e;
+      background: var(--bg);
+      isolation: isolate;
+    }
+    .ambient-bg { position: fixed; inset: 0; z-index: -1; pointer-events: none; background: var(--bg); overflow: hidden; transform: translateZ(0); will-change: transform; }
+    .ambient-portal-img, .ambient-portal-video {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: 73% center;
+      filter: brightness(1.05) contrast(1.08);
+      pointer-events: none;
+    }
+    .ambient-portal-img {
+      animation: ambient-portal-anim 16s ease-in-out infinite alternate;
+      will-change: transform;
+    }
+    .ambient-portal-video {
+      transform: none;
+    }
+    @keyframes ambient-portal-anim {
+      0%   { transform: scale(1.0) translate(0, 0); }
+      50%  { transform: scale(1.03) translate(-0.5%, -0.3%); }
+      100% { transform: scale(1.01) translate(0.3%, -0.5%); }
+    }
+    .portal-energy-pulse-ambient {
+      display: none;
+    }
+    /* Directional lighting mask: Solid contrast for typography on left, uninhibited portal view on right */
+    .ambient-overlay {
+      position: absolute;
+      inset: 0;
+      background:
+        radial-gradient(circle 620px at 73% 50%, rgba(245, 158, 11, 0.08) 0%, rgba(56, 189, 248, 0.05) 45%, rgba(7, 9, 11, 0.72) 80%),
+        linear-gradient(90deg, rgba(7, 9, 11, 0.95) 0%, rgba(7, 9, 11, 0.88) 38%, rgba(7, 9, 11, 0.1) 68%, rgba(7, 9, 11, 0.68) 100%),
+        linear-gradient(180deg, rgba(7, 9, 11, 0.35) 0%, transparent 35%, rgba(7, 9, 11, 0.95) 92%);
+    }
+    .challenges-tactical-bg {
+      object-position: center 25%;
+      filter: brightness(0.78) contrast(1.12) saturate(1.15);
+      transform: none;
+      animation: none;
+    }
+    .challenges-tactical-overlay {
+      position: absolute;
+      inset: 0;
+      background:
+        radial-gradient(circle 900px at 50% 25%, rgba(20, 30, 48, 0.12) 0%, rgba(7, 9, 13, 0.65) 80%),
+        linear-gradient(180deg, rgba(7, 9, 13, 0.52) 0%, rgba(7, 9, 13, 0.68) 42%, rgba(7, 9, 13, 0.88) 100%),
+        linear-gradient(90deg, rgba(7, 9, 13, 0.62) 0%, rgba(7, 9, 13, 0.22) 50%, rgba(7, 9, 13, 0.62) 100%);
+      pointer-events: none;
+    }
+    @media (max-width: 960px) {
+      .ambient-portal-img, .ambient-portal-video {
+        object-position: 73% center;
+      }
+      .portal-energy-pulse-ambient { display: none; }
+      .ambient-overlay {
+        background: linear-gradient(180deg, rgba(7, 9, 11, 0.85) 0%, rgba(7, 9, 11, 0.92) 100%);
+      }
+    }
+    .theme-arena .nav { display: flex; flex-wrap: wrap; }
+    .theme-arena .brand, .theme-arena .brand:hover { text-decoration: none !important; }
+    .theme-arena .brand-name {
+      max-width: none;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      text-decoration: none !important;
+      color: var(--text);
+      background: none;
+      -webkit-background-clip: unset;
+      background-clip: unset;
+    }
+    .theme-arena .user-chip, .theme-arena .user-chip:hover, .theme-arena .user-name {
+      text-decoration: none !important;
+    }
+    .theme-arena .nav-links { flex: 1 1 auto; }
+    .nav-controls, .event-pill, .btn-icon-text { display: inline-flex; align-items: center; gap: .5rem; }
+    .nav-controls { flex-wrap: wrap; }
+    .event-pill, .btn-icon-text { padding: .4rem .65rem; border: 1px solid var(--hairline); background: var(--surface); color: var(--text); font-size: .75rem; }
+    .btn-icon-text { cursor: pointer; border-radius: .35rem; }
+    .event-pill { border-radius: 2rem; white-space: nowrap; }
+    .event-pill .live-dot { background: var(--time); }
+    .theme-arena .snap-word { font-size: clamp(1.7rem, 7vw, 5.5rem); letter-spacing: .04em; text-indent: 0; }
+    .snap-status { margin-top: 1.25rem; color: var(--time); }
+    /* Ambient video background */
+    .ambient-portal-video {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: 73% center;
+      filter: brightness(1.05) contrast(1.08);
+      pointer-events: none;
+    }
+  </style>
 </head>
-<body class="{% block bodyclass %}{% endblock %}" data-theme="{{ accent_theme }}" style="--bg: url('{{ bg_url }}')">
+<body class="theme-arena {% block bodyclass %}{% endblock %}" data-theme="{{ accent_theme }}" data-is-admin="{{ '1' if me and me.is_admin else '0' }}" data-uid="{{ me.id if me else '' }}">
+  <div class="ambient-bg" aria-hidden="true">
+    {% block ambient_bg %}
+    <img class="ambient-portal-img" src="{{ url_for('static', filename='img/quantum_heist_right_poster.jpg') }}" alt="" />
+    <div class="ambient-overlay"></div>
+    {% endblock %}
+  </div>
   <header class="nav">
     <a class="brand" href="{{ url_for('index') }}">
-      <span class="brand-mark" aria-hidden="true">&#47;&#47;</span>
       <span class="brand-text">
-        <span class="brand-name">{{ platform_name }}</span>
-        <span class="brand-kicker" aria-hidden="true"><span class="live-dot"></span> CTF arena</span>
+        <span class="brand-name">Lost Half</span>
       </span>
     </a>
     <nav class="nav-links" aria-label="Main">
@@ -23,6 +136,7 @@
       {% if scoreboard_visible or (me and me.is_admin) %}
       <a class="link" href="{{ url_for('scoreboard') }}" {% if request.endpoint == 'scoreboard' %}aria-current="page"{% endif %}>Scoreboard</a>
       {% endif %}
+      <a class="link" href="{{ url_for('rules') }}" {% if request.endpoint == 'rules' %}aria-current="page"{% endif %}>Rules</a>
       {% if me and (team_mode or my_team) %}
       <a class="link" href="{{ url_for('team_home') }}" {% if request.endpoint and request.endpoint.startswith('team_') %}aria-current="page"{% endif %}>Team</a>
       {% endif %}
@@ -33,15 +147,18 @@
       {% endif %}
       {% if me and me.is_admin %}<a class="link" href="{{ url_for('admin_dashboard') }}" {% if request.endpoint and request.endpoint.startswith('admin_') %}aria-current="page"{% endif %}>Admin</a>{% endif %}
     </nav>
+    <div class="nav-controls">
+      <button class="sound-toggle btn-icon-text" id="sound-toggle" type="button" aria-label="Toggle ambient sound" aria-pressed="false" title="Sound muted (Click to enable)"><span class="sound-icon" aria-hidden="true">&#128263;</span><span class="sound-label mono">MUTED</span></button>
+    </div>
     <div class="who">
       {% if me %}
-        <span class="user-chip" title="Signed in as {{ me.username }}">
+        <a href="{{ url_for('profile') }}" class="user-chip link-user-chip" title="View your profile ({{ me.username }})">
           <span class="avatar" aria-hidden="true">{{ me.username[0]|upper }}</span>
           <span class="user-meta">
             <span class="user-name">{{ me.username }}</span>
             <span class="user-role{{ ' is-admin' if me.is_admin }}">{{ 'Admin' if me.is_admin else 'Player' }}</span>
           </span>
-        </span>
+        </a>
         <form method="post" action="{{ url_for('logout') }}">
           <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
           <button class="linkbtn" type="submit">Log out</button>
@@ -69,12 +186,8 @@
     {% block content %}{% endblock %}
   </main>
 
-  <footer class="footer">
-    <span class="footer-credit">Powered by <b>DECODEKOZHIKODE</b></span>
-  </footer>
-
   {# Kept outside <main>: body.snapped filters main, which would trap this fixed overlay. #}
-  <div class="snap-overlay" id="snap-overlay" role="dialog" aria-modal="true" aria-labelledby="snap-word" hidden>
+  <div class="snap-overlay" id="snap-overlay" role="dialog" aria-modal="true" aria-labelledby="snap-word" aria-describedby="snap-description" hidden>
     <div class="snap-dust" aria-hidden="true">
       {% for i in range(18) %}
       <span style="--dx: {{ (i * 37) % 96 - 48 }}vw; --dy: {{ (i * 53) % 74 - 37 }}vh; --d: {{ ((i % 9) * 0.07)|round(2) }}s; --sz: {{ 4 + (i * 7) % 7 }}px"></span>
@@ -83,12 +196,15 @@
     <span class="snap-flash" aria-hidden="true"></span>
     <span class="snap-ring" aria-hidden="true"></span>
     <div class="snap-copy">
-      <p class="snap-word" id="snap-word">SNAP</p>
-      <p class="snap-line">Perfectly balanced, as all things should be.</p>
+      <p class="mono">SNAP EXECUTED</p>
+      <h2 class="snap-word" id="snap-word">UNIVERSE RESTORED</h2>
+      <p class="snap-line" id="snap-description">Half of all systems were lost. You brought them back.</p>
       <button class="btn ghost" id="snap-undo" type="button">Undo the snap</button>
+      <p class="snap-status mono" role="status"><span class="live-dot" aria-hidden="true"></span> Restoration complete</p>
     </div>
   </div>
 
   <script src="{{ url_for('static', filename='app.js') }}?v={{ static_version }}"></script>
+
 </body>
 </html>

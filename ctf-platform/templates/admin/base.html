@@ -5,8 +5,14 @@
   <a href="{{ url_for('admin_dashboard') }}" {% if request.endpoint == 'admin_dashboard' %}aria-current="page"{% endif %}>
     <span aria-hidden="true">&#9635;</span> Dashboard
   </a>
-  <a href="{{ url_for('admin_challenges') }}" {% if request.endpoint and request.endpoint.startswith('admin_challenge') %}aria-current="page"{% endif %}>
+  <a href="{{ url_for('admin_challenges') }}" {% if request.endpoint and request.endpoint.startswith('admin_challenge') and request.endpoint != 'admin_soul_stone' %}aria-current="page"{% endif %}>
     <span aria-hidden="true">&#9873;</span> Challenges
+  </a>
+  <a href="{{ url_for('admin_soul_stone') }}" {% if request.endpoint == 'admin_soul_stone' %}aria-current="page"{% endif %}>
+    <span aria-hidden="true">&#10022;</span> Soul Stone
+  </a>
+  <a href="{{ url_for('admin_submissions') }}" {% if request.endpoint and request.endpoint.startswith('admin_submission') %}aria-current="page"{% endif %}>
+    <span aria-hidden="true">&#9889;</span> Submissions
   </a>
   <a href="{{ url_for('admin_users') }}" {% if request.endpoint and request.endpoint.startswith('admin_user') %}aria-current="page"{% endif %}>
     <span aria-hidden="true">&#9787;</span> Users

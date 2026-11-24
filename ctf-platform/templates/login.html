@@ -8,23 +8,24 @@
     <h2>Access the arena.</h2>
     <p>One handle, every challenge, a live board of everyone trying to break in.</p>
     <div class="auth-terminal mono" aria-hidden="true">
-      <p><span class="t-prompt">$</span> auth --operator</p>
+      <p><span class="t-prompt">$</span> auth --player</p>
       <p class="t-out">[ok] encrypted channel established</p>
       <p class="t-out t-accent">awaiting credentials<span class="t-caret"></span></p>
     </div>
     <ul class="auth-points">
       <li>Live scoreboard with instant solves</li>
       <li>Challenge briefs, files and links in one place</li>
-      <li>Built for solo operators and full teams</li>
+      <li>Built for solo players and teams</li>
     </ul>
   </aside>
 
   <div class="panel auth-card">
-    <span class="eyebrow">Operator login</span>
+    <span class="eyebrow">Player login</span>
     <h1>Welcome back</h1>
     <p class="muted auth-sub">Enter the arena and keep capturing flags.</p>
     <form method="post" autocomplete="on">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="next" value="{{ request.args.get('next', '') }}">
       <label for="username">Username</label>
       <input id="username" name="username" type="text" required autofocus autocomplete="username" placeholder="your-handle">
       <label for="password">Password</label>
