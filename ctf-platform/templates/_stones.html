@@ -1,11 +1,11 @@
 {# Coordinates calibrated to physical socket rings on 1024px Infinity Gauntlet. #}
-{% set sockets = {'time': (268,470,24,'#22c55e','Time Stone', 'Thumb'), 'power': (405,340,27,'#a855f7','Power Stone', 'Index'), 'space': (492,328,30,'#3b82f6','Space Stone', 'Middle'), 'reality': (592,338,30,'#ef4444','Reality Stone', 'Ring'), 'soul': (678,362,28,'#f97316','Soul Stone', 'Pinky'), 'mind': (530,482,48,'#eab308','Mind Stone', 'Dorsal Core')} %}
+{% set sockets = {'time': (282,472,24,'#22c55e','Time Stone', 'Thumb'), 'power': (401,336,27,'#a855f7','Power Stone', 'Index'), 'space': (492,328,30,'#3b82f6','Space Stone', 'Middle'), 'reality': (590,336,29,'#ef4444','Reality Stone', 'Ring'), 'soul': (675,360,27,'#f97316','Soul Stone', 'Pinky'), 'mind': (530,480,48,'#eab308','Mind Stone', 'Dorsal Core')} %}
 
 <div class="gauntlet-command-pod{% if stones_complete or user_snapped %} is-complete{% endif %}{% if user_snapped %} is-snapped{% endif %}" id="stone-panel">
   <!-- Gauntlet Stage (1024x1024 Vector Canvas) -->
-  <div class="gauntlet-stage" id="gauntlet-stage" data-base-empty="{{ url_for('static', filename='img/gauntlet_empty.png') }}" data-base-overcharge="{{ url_for('static', filename='img/gauntlet_overcharge.png') }}">
+  <div class="gauntlet-stage" id="gauntlet-stage" data-base-empty="{{ url_for('static', filename='img/gauntlet_empty.png') }}">
     <canvas id="gauntlet-arc-canvas" class="gauntlet-arc-canvas" width="1024" height="1024" aria-hidden="true"></canvas>
-    <img class="gauntlet-image" id="gauntlet-image" src="{{ url_for('static', filename='img/gauntlet_overcharge.png') if (stones_complete or user_snapped) else url_for('static', filename='img/gauntlet_empty.png') }}" width="1024" height="1024" alt="Stark Nano Gauntlet with six interactive stone sockets" fetchpriority="high">
+    <img class="gauntlet-image" id="gauntlet-image" src="{{ url_for('static', filename='img/gauntlet_empty.png') }}" width="1024" height="1024" alt="Stark Nano Gauntlet with six interactive stone sockets" fetchpriority="high">
     
     <svg class="gauntlet-overlay" id="gauntlet-svg-overlay" viewBox="0 0 1024 1024" aria-label="Stone sockets">
       <defs>
@@ -25,17 +25,10 @@
         {% endfor %}
       </defs>
 
-      <!-- Energy lines from Knuckle Sockets to Mind Stone -->
-      {% for s in stones %}{% set x,y,r,color,name,pos = sockets[s.key] %}
-      {% if s.key != 'mind' %}
-      <path class="laser-conduit{% if s.unlocked %} is-earned{% endif %}" data-conduit="{{ s.key }}" d="M {{ x }} {{ y }} Q {{ x }} 482 530 482" fill="none" stroke="{{ color }}" stroke-width="2.5" style="--stone: {{ color }};"/>
-      {% endif %}
-      {% endfor %}
-
       <!-- Calibrated Knuckle Sockets -->
-      {% for s in stones %}{% set x,y,r,color,name,pos = sockets[s.key] %}{% set progress = ([s.solved,s.required]|min) / s.required if s.required else 0 %}
-      <g id="stone-{{ s.key }}" class="gauntlet-socket{% if s.unlocked %} is-earned{% endif %}{% if s.is_sacrificed %} is-sacrificed{% endif %}" data-stone="{{ s.key }}" data-cat="{{ s.cat }}" data-solved="{{ s.solved }}" data-required="{{ s.required }}" data-mount-time="{{ s.mounted_at|default('Mounted' if s.unlocked else 'Not mounted') }}" tabindex="0" role="button" aria-label="{{ s.name }} Stone, {{ s.solved }}/{{ s.required }} solved. Filter {{ s.cat }}" style="--stone: {{ color }}; --stone-rgb: {{ s.rgb }}">
-        <title>{{ s.name }} Stone · {{ s.solved }}/{{ s.required }} solved · {{ 'Mounted' if s.unlocked else 'Locked' }}</title>
+      {% for s in stones %}{% set x,y,r,color,name,pos = sockets[s.key] %}{% set is_earned = s.unlocked or user_snapped %}{% set progress = 1 if is_earned else (([s.solved,s.required]|min) / s.required if s.required else 0) %}
+      <g id="stone-{{ s.key }}" class="gauntlet-socket{% if is_earned %} is-earned{% endif %}{% if s.is_sacrificed and not user_snapped %} is-sacrificed{% endif %}" data-stone="{{ s.key }}" data-cat="{{ s.cat }}" data-solved="{{ s.solved }}" data-required="{{ s.required }}" data-mount-time="{{ s.mounted_at|default('Mounted' if is_earned else 'Not mounted') }}" tabindex="0" role="button" aria-label="{{ s.name }} Stone, {{ s.solved }}/{{ s.required }} solved. Filter {{ s.cat }}" style="--stone: {{ color }}; --stone-rgb: {{ s.rgb }}">
+        <title>{{ s.name }} Stone · {{ s.solved }}/{{ s.required }} solved · {{ 'Mounted' if is_earned else 'Locked' }}</title>
         <!-- Socket Housing Ring -->
         <circle cx="{{ x }}" cy="{{ y }}" r="{{ r }}" fill="rgba(8, 10, 15, 0.45)" stroke="rgba(228, 182, 91, 0.45)" stroke-width="1.5"/>
         <!-- Arc Progress Indicator -->

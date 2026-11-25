@@ -1820,14 +1820,14 @@
 
   // 1. Socket definitions on 1024x1024 chassis coordinates
   var SOCKETS = {
-    time:    { x: 268, y: 470, r: 24, ctrlX: 340, ctrlY: 470, color: '#22c55e', idx: 0 },
-    power:   { x: 405, y: 340, r: 27, ctrlX: 430, ctrlY: 440, color: '#a855f7', idx: 1 },
+    time:    { x: 282, y: 472, r: 24, ctrlX: 340, ctrlY: 470, color: '#22c55e', idx: 0 },
+    power:   { x: 401, y: 336, r: 27, ctrlX: 430, ctrlY: 440, color: '#a855f7', idx: 1 },
     space:   { x: 492, y: 328, r: 30, ctrlX: 500, ctrlY: 430, color: '#3b82f6', idx: 2 },
-    reality: { x: 592, y: 338, r: 30, ctrlX: 570, ctrlY: 430, color: '#ef4444', idx: 3 },
-    soul:    { x: 678, y: 362, r: 28, ctrlX: 630, ctrlY: 445, color: '#f97316', idx: 4 },
-    mind:    { x: 530, y: 482, r: 48, ctrlX: 530, ctrlY: 482, color: '#eab308', idx: 5 }
+    reality: { x: 590, y: 336, r: 29, ctrlX: 570, ctrlY: 430, color: '#ef4444', idx: 3 },
+    soul:    { x: 675, y: 360, r: 27, ctrlX: 630, ctrlY: 445, color: '#f97316', idx: 4 },
+    mind:    { x: 530, y: 480, r: 48, ctrlX: 530, ctrlY: 480, color: '#eab308', idx: 5 }
   };
-  var CORE_X = 530, CORE_Y = 482;
+  var CORE_X = 530, CORE_Y = 480;
 
   // Active stone state tracking
   var stoneStates = {
@@ -1838,9 +1838,7 @@
 
   function syncChassisImage() {
     if (!fallbackImg) return;
-    var target = isOvercharged
-      ? (stage.dataset.baseOvercharge || '/static/img/gauntlet_overcharge.png')
-      : (stage.dataset.baseEmpty || '/static/img/gauntlet_empty.png');
+    var target = stage.dataset.baseEmpty || '/static/img/gauntlet_empty.png';
     if (currentChassisSrc !== target) {
       currentChassisSrc = target;
       if (fallbackImg.getAttribute('src') !== target) {
@@ -2049,30 +2047,16 @@
       arcCtx.restore();
     });
 
-    // Active conduit arcs connecting finger stones to Mind core
-    var conduitKeys = ['time', 'power', 'space', 'reality', 'soul'];
-    conduitKeys.forEach(function (sk) {
-      if (stoneStates[sk]) {
-        var s = SOCKETS[sk];
-        drawPlasmaArc(arcCtx, s.x, s.y, s.ctrlX, s.ctrlY, CORE_X, CORE_Y, s.color, 1.0, elapsed * 1000);
-      }
-    });
-
-    // Overcharge knuckle lightning & Mind core shockwave pulses
+    // Overcharge Mind core cosmic pulse (clean movie-accurate radiance)
     if (isOvercharged) {
-      drawKnuckleArc(arcCtx, SOCKETS.time, SOCKETS.power, '#a855f7', 0.85, elapsed * 1000);
-      drawKnuckleArc(arcCtx, SOCKETS.power, SOCKETS.space, '#3b82f6', 0.85, elapsed * 1000);
-      drawKnuckleArc(arcCtx, SOCKETS.space, SOCKETS.reality, '#ef4444', 0.85, elapsed * 1000);
-      drawKnuckleArc(arcCtx, SOCKETS.reality, SOCKETS.soul, '#f59e0b', 0.85, elapsed * 1000);
-
-      shockwaveRadius += 1.6;
+      shockwaveRadius += 1.2;
       if (shockwaveRadius > 85) shockwaveRadius = 8;
-      var swAlpha = (1.0 - (shockwaveRadius - 8) / 77.0) * 0.4;
+      var swAlpha = (1.0 - (shockwaveRadius - 8) / 77.0) * 0.3;
       arcCtx.save();
       arcCtx.beginPath();
       arcCtx.arc(CORE_X, CORE_Y, SOCKETS.mind.r + shockwaveRadius, 0, Math.PI * 2);
       arcCtx.strokeStyle = '#facc15';
-      arcCtx.lineWidth = 2.0;
+      arcCtx.lineWidth = 1.6;
       arcCtx.globalAlpha = swAlpha;
       arcCtx.stroke();
       arcCtx.restore();

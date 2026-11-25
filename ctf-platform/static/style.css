@@ -2845,7 +2845,8 @@ body .gauntlet-socket:is(:hover, :focus-visible) > circle:first-of-type {
   stroke: var(--gold); stroke-width: 2; filter: drop-shadow(0 0 10px #d4af3790);
   fill: rgba(212, 175, 55, .12);
 }
-body .socket-progress { stroke-linecap: round; transition: stroke-dashoffset .65s ease; }
+body .socket-progress { stroke-linecap: round; transition: stroke-dashoffset .65s ease, opacity .4s ease; }
+body .gauntlet-socket.is-earned > .socket-progress { opacity: 0; }
 body .mounted-gem {
   opacity: 0;
   transition: opacity 0.5s ease, filter 0.5s ease;
@@ -2853,6 +2854,11 @@ body .mounted-gem {
 }
 body .gauntlet-socket.is-earned > .mounted-gem {
   opacity: 1;
+  animation: stone-breathe 4s ease-in-out infinite;
+}
+@keyframes stone-breathe {
+  0%, 100% { filter: drop-shadow(0 0 8px var(--stone)) drop-shadow(0 0 16px var(--stone)); }
+  50% { filter: drop-shadow(0 0 14px var(--stone)) drop-shadow(0 0 28px var(--stone)); }
 }
 body .socket-glow {
   opacity: 0;
@@ -2863,7 +2869,7 @@ body .socket-glow {
 body .gauntlet-socket.is-earned > .socket-glow {
   opacity: 0.85;
 }
-body .laser-conduit { display: none; }
+body .laser-conduit { display: none !important; }
 body .socket-mount-flash > .socket-glow { animation: mount-flash 1.8s ease-out both; transform-box: fill-box; transform-origin: center; }
 body .socket-mount-flash > .socket-progress { filter: drop-shadow(0 0 9px var(--stone)); }
 @keyframes mount-flash {
@@ -3929,14 +3935,13 @@ body.arena-page-v2 main {
   fill: rgba(228, 182, 91, 0.15);
 }
 
-.mounted-gem, .socket-glow, .laser-conduit {
+.mounted-gem, .socket-glow {
   opacity: 0;
   transition: opacity 0.6s ease;
 }
 
 .is-earned > .mounted-gem,
-.is-earned > .socket-glow,
-.laser-conduit.is-earned {
+.is-earned > .socket-glow {
   opacity: 1;
 }
 
@@ -3945,7 +3950,7 @@ body.arena-page-v2 main {
 }
 
 .laser-conduit {
-  filter: drop-shadow(0 0 6px currentColor);
+  display: none !important;
 }
 
 .socket-progress {
