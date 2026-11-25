@@ -117,6 +117,7 @@
       pointer-events: none;
     }
   </style>
+  {% block extra_head %}{% endblock %}
 </head>
 <body class="theme-arena {% block bodyclass %}{% endblock %}" data-theme="{{ accent_theme }}" data-is-admin="{{ '1' if me and me.is_admin else '0' }}" data-uid="{{ me.id if me else '' }}">
   <div class="ambient-bg" aria-hidden="true">

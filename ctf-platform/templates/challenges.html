@@ -2,6 +2,18 @@
 {% block title %}Challenges · {{ platform_name }}{% endblock %}
 {% block bodyclass %}arena-page-v2{% endblock %}
 
+{% block extra_head %}
+  <!-- High-Priority GPU & Asset Preloads -->
+  <link rel="preload" as="image" href="{{ url_for('static', filename='img/challenges_quantum_platform_bg.jpg') }}" fetchpriority="high">
+  <link rel="preload" as="image" href="{{ url_for('static', filename='img/gauntlet_empty.png') }}" fetchpriority="high">
+  <link rel="preload" as="image" href="{{ url_for('static', filename='img/gem_power.png') }}">
+  <link rel="preload" as="image" href="{{ url_for('static', filename='img/gem_space.png') }}">
+  <link rel="preload" as="image" href="{{ url_for('static', filename='img/gem_reality.png') }}">
+  <link rel="preload" as="image" href="{{ url_for('static', filename='img/gem_soul.png') }}">
+  <link rel="preload" as="image" href="{{ url_for('static', filename='img/gem_mind.png') }}">
+  <link rel="preload" as="image" href="{{ url_for('static', filename='img/gem_time.png') }}">
+{% endblock %}
+
 {% block ambient_bg %}
   <img class="ambient-portal-img challenges-tactical-bg" src="{{ url_for('static', filename='img/challenges_quantum_platform_bg.jpg') }}" alt="" />
   <div class="challenges-tactical-overlay" aria-hidden="true"></div>

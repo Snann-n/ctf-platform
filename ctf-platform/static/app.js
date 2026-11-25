@@ -77,7 +77,36 @@
   }
 
   function updateCountdowns() {
+    var heroBox = document.getElementById('hero-countdown');
+    if (heroBox) {
+      var startStr = heroBox.getAttribute('data-start') || '';
+      var endStr = heroBox.getAttribute('data-end') || '';
+      var startMs = startStr ? Date.parse(startStr) : NaN;
+      var endMs = endStr ? Date.parse(endStr) : NaN;
+      var now = Date.now();
+      var caption = document.getElementById('hero-countdown-caption');
+      var body = document.getElementById('hero-countdown-body');
+
+      if (!isNaN(startMs) && now < startMs) {
+        if (caption) caption.textContent = 'TOURNAMENT KICKOFF:';
+        if (body) body.innerHTML = 'Arena opens in <strong>' + remainingText(startMs - now) + '</strong>';
+      } else if (!isNaN(endMs) && now < endMs) {
+        if (caption) caption.textContent = 'ARENA ACTIVE:';
+        if (body) body.innerHTML = 'Mission ends in <strong>' + remainingText(endMs - now) + '</strong>';
+      } else if (!isNaN(endMs) && now >= endMs) {
+        if (caption) caption.textContent = 'MISSION CONCLUDED:';
+        if (body) body.innerHTML = '<span class="muted">Submissions closed</span>';
+      } else if (!isNaN(startMs) && now >= startMs) {
+        if (caption) caption.textContent = 'ARENA ACTIVE:';
+        if (body) body.innerHTML = '<span class="glow-green">Combat Operations Live</span>';
+      } else {
+        if (caption) caption.textContent = 'TOURNAMENT STATUS:';
+        if (body) body.innerHTML = '<span class="muted">Arena Active</span>';
+      }
+    }
+
     document.querySelectorAll('[data-countdown-to]').forEach(function (node) {
+      if (heroBox && heroBox.contains(node)) return;
       var target = Date.parse(node.getAttribute('data-countdown-to') || '');
       if (isNaN(target)) return;
       var left = target - Date.now();
@@ -731,12 +760,28 @@
   var blastOverlay = document.getElementById('snap-whiteout-blast');
   var flashCurtain = document.getElementById('snap-flash-curtain');
 
+  // Smart Background Snap Video Prefetch (during browser idle)
+  if (hulkVideo) {
+    var prefetchVideo = function() {
+      try {
+        if (hulkVideo.preload !== 'auto') {
+          hulkVideo.preload = 'auto';
+        }
+      } catch (e) {}
+    };
+    if (window.requestIdleCallback) {
+      window.requestIdleCallback(prefetchVideo, { timeout: 4000 });
+    } else {
+      setTimeout(prefetchVideo, 2500);
+    }
+  }
+
   /* ---------- Quantum Snap Confetti Engine ---------- */
   var confettiReqId = null;
   function startSnapCelebration() {
     var canvas = document.getElementById('snap-confetti-canvas');
     if (!canvas) return;
-    var ctx = canvas.getContext('2d');
+    var ctx = canvas.getContext('2d', { willReadFrequently: false, alpha: true });
     if (!ctx) return;
 
     var w = (canvas.width = window.innerWidth);
@@ -1901,7 +1946,7 @@
   refreshStoneStates();
 
   // 2. Procedural Plasma Arcs & Floating Cosmic Embers
-  var arcCtx = arcCanvas.getContext('2d');
+  var arcCtx = arcCanvas.getContext('2d', { willReadFrequently: false, alpha: true });
   var embers = [];
   var NUM_EMBERS = 22;
   for (var i = 0; i < NUM_EMBERS; i++) {

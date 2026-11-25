@@ -2,6 +2,10 @@
 {% block bodyclass %}home{% endblock %}
 {% block title %}{{ platform_name }} &middot; Capture the flag{% endblock %}
 
+{% block extra_head %}
+  <link rel="preload" as="image" href="{{ url_for('static', filename='img/quantum_heist_right_poster.jpg') }}" fetchpriority="high">
+{% endblock %}
+
 {% block ambient_bg %}
 <video id="ambient-video" class="ambient-portal-video" autoplay loop muted playsinline preload="metadata" poster="{{ url_for('static', filename='img/quantum_heist_right_poster.jpg') }}">
   <source src="{{ url_for('static', filename='video/quantum_heist_right_seamless.mp4') }}" type="video/mp4">
@@ -27,15 +31,19 @@
         {% endif %}
       {% endif %}
     </div>
-    <div class="hero-countdown-box mono" id="hero-countdown">
-      <span class="countdown-caption">TOURNAMENT KICKOFF:</span>
-      {% if event_start|default('') %}
-        Arena opens in <strong class="countdown" data-countdown-to="{{ event_start }}">Calculating&hellip;</strong>
-      {% elif event_end|default('') %}
-        Arena closes in <strong class="countdown" data-countdown-to="{{ event_end }}">Calculating&hellip;</strong>
-      {% else %}
-        <span class="muted">Schedule pending</span>
-      {% endif %}
+    <div class="hero-countdown-box mono" id="hero-countdown"
+         data-start="{{ event_start|default('') }}"
+         data-end="{{ event_end|default('') }}">
+      <span class="countdown-caption" id="hero-countdown-caption">TOURNAMENT SCHEDULE:</span>
+      <span id="hero-countdown-body">
+        {% if event_start|default('') %}
+          Arena opens in <strong class="countdown" data-countdown-to="{{ event_start }}">Calculating&hellip;</strong>
+        {% elif event_end|default('') %}
+          Arena closes in <strong class="countdown" data-countdown-to="{{ event_end }}">Calculating&hellip;</strong>
+        {% else %}
+          <span class="muted">Arena Active</span>
+        {% endif %}
+      </span>
     </div>
   </div>
   <!-- Hero Portal Bay: Aligned directly over the background quantum tunnel -->

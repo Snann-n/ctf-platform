@@ -336,7 +336,7 @@ def get_stone_required(stone_key):
             return max(1, int(val))
     except (ValueError, TypeError, KeyError):
         pass
-    if k == "soul":
+    if k in ("soul", "time"):
         return 1
     return get_stone_solves_required()
 
@@ -349,17 +349,17 @@ DEFAULTS = {
     "accent_theme": "arena",
     "platform_mode": "user",  # user = individual scores, team = team scores
     "stone_solves_required": "3",
-    "stone_power_required": "3",
-    "stone_space_required": "3",
-    "stone_reality_required": "3",
+    "stone_power_required": "7",
+    "stone_space_required": "8",
+    "stone_reality_required": "7",
     "stone_soul_required": "1",
-    "stone_mind_required": "3",
-    "stone_time_required": "3",
+    "stone_mind_required": "5",
+    "stone_time_required": "1",
     "event_frozen": "0",  # organizer leaderboard freeze
     "event_freeze_time": "",
     "demo_challenges_seeded": "0",
-    "event_start": "2026-11-15T09:00:00Z",
-    "event_end": "2026-11-15T21:00:00Z",
+    "event_start": "2026-11-26T03:30:00Z",
+    "event_end": "2026-11-26T18:30:00Z",
     "soul_sacrificed_stone": "mind",
     "soul_ova_url": "",
     "soul_ova_filename": "Vormir_RedSkull_Ransomware.ova",
