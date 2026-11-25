@@ -48,18 +48,16 @@
   <p class="eyebrow">Infinity Stones</p>
   <h2 id="domains-title">Six Stones</h2>
   <div class="domain-grid">
-    {% for key, name, color in [
-      ('space', 'Space', '#3b82f6'),
-      ('power', 'Power', '#a855f7'),
-      ('reality', 'Reality', '#ef4444'),
-      ('mind', 'Mind', '#eab308'),
-      ('soul', 'Soul', '#f97316'),
-      ('time', 'Time', '#22c55e')
-    ] %}
-    <article class="domain-card" style="--stone: {{ color }};" aria-labelledby="domain-{{ key }}">
-      <img class="domain-gem" src="{{ url_for('static', filename='img/gem_' ~ key ~ '_photoreal.png') }}" alt="{{ name }} Stone" width="84" height="84" loading="lazy">
-      <h3 id="domain-{{ key }}">{{ name }} Stone</h3>
-      <span class="domain-requirement mono">Solve challenges to unlock</span>
+    {% for s in stones %}
+    {% set target_req = stone_requirements.get(s.key, s.required)|default(1) %}
+    <article class="domain-card" style="--stone: {{ s.color }};" aria-labelledby="domain-{{ s.key }}">
+      <img class="domain-gem" src="{{ url_for('static', filename='img/gem_' ~ s.key ~ '_photoreal.png') }}" alt="{{ s.name }} Stone" width="84" height="84" loading="lazy">
+      <h3 id="domain-{{ s.key }}">{{ s.name }} Stone</h3>
+      {% if s.key == 'soul' %}
+      <span class="domain-requirement mono">1 Trial to Unlock</span>
+      {% else %}
+      <span class="domain-requirement mono">{{ target_req }} Challenge{% if target_req != 1 %}s{% endif %} to Unlock</span>
+      {% endif %}
     </article>
     {% endfor %}
   </div>
@@ -71,7 +69,7 @@
   <ol class="mission-steps">
     {% for title, description in [
       ('Solve', 'Capture flags across the six security domains.'),
-      ('Mount', 'Earn 3 flags in a category to unlock its Infinity Stone on your Gauntlet.'),
+      ('Mount', 'Solve the required quota of challenges in each category to unlock its Infinity Stone on your Gauntlet (thresholds vary per stone).'),
       ('Collect', 'Gather all six Infinity Stones to arm the Snap.'),
       ('Snap', 'Trigger the Snap to complete the tournament and secure your victory.')
     ] %}
@@ -98,7 +96,7 @@
     <h2 id="faq-title">Frequently Asked Questions</h2>
     <details>
       <summary>How do the Infinity Stones work?</summary>
-      <p>Challenges are grouped into categories corresponding to the Infinity Stones. Solving challenges in a category unlocks its stone on your Infinity Gauntlet. Unlocking all six stones allows you to execute the Snap.</p>
+      <p>Challenges are grouped into categories corresponding to the Infinity Stones. Each stone has a distinct challenge completion requirement. Solving the required threshold in a category mounts its stone onto your Nano Gauntlet. Mounting all six stones enables the Snap.</p>
     </details>
     <details>
       <summary>What is the Snap?</summary>
