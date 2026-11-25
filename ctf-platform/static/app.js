@@ -726,6 +726,88 @@
   var blastOverlay = document.getElementById('snap-whiteout-blast');
   var flashCurtain = document.getElementById('snap-flash-curtain');
 
+  /* ---------- Quantum Snap Confetti Engine ---------- */
+  var confettiReqId = null;
+  function startSnapCelebration() {
+    var canvas = document.getElementById('snap-confetti-canvas');
+    if (!canvas) return;
+    var ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    var w = (canvas.width = window.innerWidth);
+    var h = (canvas.height = window.innerHeight);
+
+    var colors = [
+      '#ffd700', '#f59e0b', '#3b82f6', '#a855f7',
+      '#ef4444', '#22c55e', '#ec4899', '#38bdf8'
+    ];
+
+    var particles = [];
+    var count = 90;
+
+    for (var i = 0; i < count; i++) {
+      particles.push({
+        x: Math.random() * w,
+        y: Math.random() * h - h * 0.8,
+        r: Math.random() * 6 + 4,
+        d: Math.random() * count,
+        color: colors[Math.floor(Math.random() * colors.length)],
+        tilt: Math.floor(Math.random() * 10) - 10,
+        tiltAngleInc: Math.random() * 0.07 + 0.05,
+        tiltAngle: 0,
+        speed: Math.random() * 2.5 + 1.8,
+        shape: Math.random() > 0.5 ? 'rect' : 'circle'
+      });
+    }
+
+    var angle = 0;
+    function draw() {
+      ctx.clearRect(0, 0, w, h);
+      angle += 0.01;
+
+      for (var i = 0; i < particles.length; i++) {
+        var p = particles[i];
+        p.tiltAngle += p.tiltAngleInc;
+        p.y += (Math.cos(angle + p.d) + 1 + p.speed) * 0.8;
+        p.x += Math.sin(angle) * 1.5;
+        p.tilt = Math.sin(p.tiltAngle) * 15;
+
+        ctx.beginPath();
+        ctx.fillStyle = p.color;
+
+        if (p.shape === 'rect') {
+          ctx.fillRect(p.x, p.y, p.r * 1.6, p.r * 0.8);
+        } else {
+          ctx.arc(p.x, p.y, p.r * 0.6, 0, Math.PI * 2, false);
+          ctx.fill();
+        }
+
+        if (p.y > h + 20) {
+          p.x = Math.random() * w;
+          p.y = -20;
+          p.tilt = Math.floor(Math.random() * 10) - 10;
+        }
+      }
+
+      confettiReqId = requestAnimationFrame(draw);
+    }
+
+    if (confettiReqId) cancelAnimationFrame(confettiReqId);
+    confettiReqId = requestAnimationFrame(draw);
+  }
+
+  function stopSnapCelebration() {
+    if (confettiReqId) {
+      cancelAnimationFrame(confettiReqId);
+      confettiReqId = null;
+    }
+    var canvas = document.getElementById('snap-confetti-canvas');
+    if (canvas) {
+      var ctx = canvas.getContext('2d');
+      if (ctx) ctx.clearRect(0, 0, canvas.width, canvas.height);
+    }
+  }
+
   function startSnapCinematic(snappedAt) {
     var gauntletStage = document.getElementById('gauntlet-stage');
     if (gauntletStage) {
@@ -735,6 +817,7 @@
     if (!hulkViewport || !hulkVideo) {
       if (snapModal) {
         snapModal.hidden = false;
+        startSnapCelebration();
         var timeEl = document.getElementById('snap-timestamp');
         if (timeEl && snappedAt) timeEl.textContent = new Date(snappedAt + 'Z').toLocaleTimeString();
       }
@@ -830,6 +913,7 @@
       // Display clean Stark OS victory debrief modal beneath whiteout
       if (snapModal) {
         snapModal.hidden = false;
+        startSnapCelebration();
         var timeEl = document.getElementById('snap-timestamp');
         if (timeEl && snappedAt) {
           timeEl.textContent = new Date(snappedAt + 'Z').toLocaleTimeString();
@@ -924,6 +1008,7 @@
   if (snapReplayBtn) {
     snapReplayBtn.addEventListener('click', function () {
       if (snapModal) snapModal.hidden = true;
+      stopSnapCelebration();
       startSnapCinematic(new Date().toISOString());
     });
   }
@@ -931,6 +1016,7 @@
   if (snapCloseBtn && snapModal) {
     snapCloseBtn.addEventListener('click', function () {
       snapModal.hidden = true;
+      stopSnapCelebration();
     });
   }
 

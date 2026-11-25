@@ -684,10 +684,26 @@
 <div id="snap-flash-curtain" class="snap-flash-curtain" aria-hidden="true"></div>
 
 <!-- ==========================================================================
-     STARK NANO GAUNTLET VICTORY DEBRIEF MODAL (CONCEPT 2: QUANTUM CORE EPILOGUE)
+     STARK NANO GAUNTLET VICTORY DEBRIEF & CELEBRATION MODAL
      ========================================================================== -->
 <div id="snap-cinematic-modal" class="snap-cinematic-overlay" hidden aria-modal="true" role="dialog" aria-labelledby="snap-modal-title">
   <div class="snap-backdrop"></div>
+  
+  <!-- Canvas Confetti Layer -->
+  <canvas id="snap-confetti-canvas" class="snap-confetti-canvas" aria-hidden="true"></canvas>
+
+  <!-- Floating Celebratory Infinity Stone Balloons -->
+  <div class="snap-balloons-container" aria-hidden="true">
+    <div class="snap-balloon b-space" style="--l: 6%; --d: 0s; --s: 1.1;"></div>
+    <div class="snap-balloon b-power" style="--l: 18%; --d: 1.8s; --s: 0.95;"></div>
+    <div class="snap-balloon b-reality" style="--l: 30%; --d: 0.6s; --s: 1.05;"></div>
+    <div class="snap-balloon b-gold" style="--l: 45%; --d: 2.2s; --s: 1.15;"></div>
+    <div class="snap-balloon b-mind" style="--l: 60%; --d: 1.2s; --s: 0.9;"></div>
+    <div class="snap-balloon b-soul" style="--l: 75%; --d: 0.3s; --s: 1.08;"></div>
+    <div class="snap-balloon b-time" style="--l: 88%; --d: 1.5s; --s: 1.0;"></div>
+    <div class="snap-balloon b-gold" style="--l: 95%; --d: 2.7s; --s: 0.92;"></div>
+  </div>
+
   <div class="snap-cinematic-stage">
     <div class="snap-vortex-ring" aria-hidden="true"></div>
     <div class="snap-lightning-field" aria-hidden="true"></div>
@@ -704,23 +720,51 @@
         </span>
       </div>
 
-      <div class="snap-modal-badge mono">TIMELINE RESTORED // QUANTUM STABILIZATION COMPLETE</div>
-      <h2 id="snap-modal-title" class="snap-modal-heading mono">THE LOST HALF HAS RETURNED.</h2>
-      <p class="snap-modal-body">
-        All six singularities were channeled through the Stark Nano Gauntlet. The split timeline has collapsed back into one. What was taken has been restored.
-      </p>
+      <div class="snap-modal-badge mono">✦ TIMELINE RESTORED // MISSION ACCOMPLISHED ✦</div>
+      <h2 id="snap-modal-title" class="snap-modal-heading mono">
+        <span class="snap-title-sub">THE LOST HALF</span>
+        <span class="snap-title-main">CONGRATULATIONS!</span>
+      </h2>
 
       {% if my_team %}
-      <div class="snap-honor-banner mono">
-        <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
-        <span>SQUAD HONOR ROLL: <strong>{{ my_team.name|upper }}</strong> &bull; {{ my_team.members|map(attribute='username')|join(', ') }}</span>
+      <div class="snap-honor-banner snap-honor-celebrate mono">
+        <div class="honor-trophy-icon">🏆</div>
+        <div class="honor-details">
+          <div class="honor-team-name">CHAMPION SQUAD: <strong>{{ my_team.name|upper }}</strong></div>
+          <div class="honor-roster">Operatives: <span>{{ my_team.members|map(attribute='username')|join(' &bull; ') }}</span></div>
+        </div>
       </div>
       {% elif me %}
-      <div class="snap-honor-banner mono">
-        <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
-        <span>OPERATIVE HONOR ROLL: <strong>{{ me.username|upper }}</strong></span>
+      <div class="snap-honor-banner snap-honor-celebrate mono">
+        <div class="honor-trophy-icon">🏆</div>
+        <div class="honor-details">
+          <div class="honor-team-name">CHAMPION OPERATIVE: <strong>{{ me.username|upper }}</strong></div>
+          <div class="honor-roster">You carried the universe on your shoulders.</div>
+        </div>
       </div>
       {% endif %}
+
+      <!-- Humorous Avengers Memes Section -->
+      <div class="snap-memes-grid">
+        <div class="snap-meme-card">
+          <div class="meme-img-wrap">
+            <img src="{{ url_for('static', filename='img/tony_meme_2.jpg') }}" alt="Absolute Cinema" loading="eager">
+          </div>
+          <div class="meme-caption mono">YOUR PERFORMANCE: ABSOLUTE CINEMA</div>
+        </div>
+        <div class="snap-meme-card">
+          <div class="meme-img-wrap">
+            <img src="{{ url_for('static', filename='img/tony_meme_1.jpg') }}" alt="Tony Stark Approved" loading="eager">
+          </div>
+          <div class="meme-caption mono">TONY STARK: "10/10 WOULD HACK AGAIN"</div>
+        </div>
+      </div>
+
+      <!-- Humorous Celebration Lore -->
+      <p class="snap-modal-body snap-humor-body">
+        You actually did it! All six Infinity Stones were captured, the timeline has collapsed back into one piece, and Thanos is currently crying in a corner wondering who gave you root access. 
+        Whatever you do, <em>don't click snap again</em> or we'll have to reboot the whole universe!
+      </p>
 
       <div class="snap-debrief-metrics mono">
         <div class="debrief-stat">
@@ -728,8 +772,8 @@
           <strong class="debrief-val">6 / 6 COMPLETE</strong>
         </div>
         <div class="debrief-stat">
-          <span class="debrief-label">MISSION STATUS</span>
-          <strong class="debrief-val status-secured">TIMELINE SECURED</strong>
+          <span class="debrief-label">UNIVERSE STATUS</span>
+          <strong class="debrief-val status-secured">SAVED &amp; SAFE</strong>
         </div>
         <div class="debrief-stat">
           <span class="debrief-label">EXECUTION TIME</span>
