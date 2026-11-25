@@ -96,8 +96,8 @@
     <tbody>
     {% for c in items %}
       <tr class="admin-ch-row"
+          data-id="{{ c.id }}"
           data-title="{{ c.title|lower }}"
-          data-desc="{{ (c.description or '')|lower }}"
           data-points="{{ c.points }}"
           data-category="{{ c.category }}"
           data-visible="{{ 'visible' if c.visible else 'hidden' }}"
@@ -152,7 +152,7 @@
       <tr id="admin-no-matches" style="display: none;">
         <td colspan="8" class="empty-cell muted mono" style="text-align: center; padding: 36px 16px;">
           <div style="font-size: 1.1rem; margin-bottom: 8px;">No challenges match the active filters.</div>
-          <button type="button" class="btn small" onclick="document.getElementById('admin-ch-reset').click()">Clear All Filters</button>
+          <button type="button" class="btn small" id="admin-no-matches-reset">Clear All Filters</button>
         </td>
       </tr>
     </tbody>
@@ -166,100 +166,4 @@
   </div>
   {% endif %}
 </div>
-
-<script>
-(function() {
-  var searchInput = document.getElementById('admin-ch-search');
-  var catSelect = document.getElementById('admin-ch-cat');
-  var statusSelect = document.getElementById('admin-ch-status');
-  var resetBtn = document.getElementById('admin-ch-reset');
-  var countEl = document.getElementById('admin-filter-count');
-  var noMatchesRow = document.getElementById('admin-no-matches');
-  var pills = document.querySelectorAll('.admin-cat-pills-row .cat-pill');
-  var rows = document.querySelectorAll('.admin-ch-row');
-  var totalRows = rows.length;
-
-  if (!rows.length) return;
-
-  function applyFilters() {
-    var q = (searchInput ? searchInput.value : '').toLowerCase().trim();
-    var cat = catSelect ? catSelect.value : '';
-    var st = statusSelect ? statusSelect.value : '';
-    var visibleCount = 0;
-
-    var hasActiveFilter = q !== '' || cat !== '' || st !== '';
-    if (resetBtn) {
-      resetBtn.style.display = hasActiveFilter ? 'inline-flex' : 'none';
-    }
-
-    // Update active pill state
-    pills.forEach(function(pill) {
-      if (pill.getAttribute('data-cat') === cat) {
-        pill.classList.add('is-active');
-      } else {
-        pill.classList.remove('is-active');
-      }
-    });
-
-    rows.forEach(function(row) {
-      var rTitle = row.getAttribute('data-title') || '';
-      var rDesc = row.getAttribute('data-desc') || '';
-      var rPts = row.getAttribute('data-points') || '';
-      var rCat = row.getAttribute('data-category') || '';
-      var rVis = row.getAttribute('data-visible') || '';
-
-      var matchesQuery = !q || (rTitle.indexOf(q) !== -1 || rDesc.indexOf(q) !== -1 || rPts.indexOf(q) !== -1);
-      var matchesCat = !cat || (rCat === cat);
-      var matchesStatus = !st || (rVis === st);
-
-      if (matchesQuery && matchesCat && matchesStatus) {
-        row.style.display = '';
-        visibleCount++;
-      } else {
-        row.style.display = 'none';
-      }
-    });
-
-    if (countEl) {
-      countEl.textContent = 'Showing ' + visibleCount + ' of ' + totalRows + ' challenges' + (hasActiveFilter ? ' (filtered)' : '');
-    }
-
-    if (noMatchesRow) {
-      noMatchesRow.style.display = (visibleCount === 0) ? '' : 'none';
-    }
-  }
-
-  if (searchInput) {
-    searchInput.addEventListener('input', applyFilters);
-  }
-
-  if (catSelect) {
-    catSelect.addEventListener('change', function() {
-      applyFilters();
-    });
-  }
-
-  if (statusSelect) {
-    statusSelect.addEventListener('change', applyFilters);
-  }
-
-  pills.forEach(function(pill) {
-    pill.addEventListener('click', function() {
-      var targetCat = pill.getAttribute('data-cat');
-      if (catSelect) catSelect.value = targetCat;
-      applyFilters();
-    });
-  });
-
-  if (resetBtn) {
-    resetBtn.addEventListener('click', function() {
-      if (searchInput) searchInput.value = '';
-      if (catSelect) catSelect.value = '';
-      if (statusSelect) statusSelect.value = '';
-      applyFilters();
-      if (searchInput) searchInput.focus();
-    });
-  }
-})();
-</script>
 {% endblock %}

@@ -2057,3 +2057,159 @@
     }
   };
 })();
+
+// --------------------------------------------------------------------------
+// ADMIN CHALLENGES FILTRATION & LIVE SEARCH SUITE
+// --------------------------------------------------------------------------
+(function initAdminChallengeFilters() {
+  function setup() {
+    var table = document.getElementById('admin-challenges-table');
+    if (!table) return; // Only runs on admin challenges page
+
+    var searchInput = document.getElementById('admin-ch-search');
+    var catSelect = document.getElementById('admin-ch-cat');
+    var statusSelect = document.getElementById('admin-ch-status');
+    var resetBtn = document.getElementById('admin-ch-reset');
+    var noMatchesResetBtn = document.getElementById('admin-no-matches-reset');
+    var countEl = document.getElementById('admin-filter-count');
+    var noMatchesRow = document.getElementById('admin-no-matches');
+    var pills = Array.from(document.querySelectorAll('.admin-cat-pills-row .cat-pill'));
+    var rows = Array.from(table.querySelectorAll('tbody tr.admin-ch-row'));
+    var totalRows = rows.length;
+
+    if (!totalRows) return;
+
+    // Cache searchable text for instant, accurate matching
+    var rowData = rows.map(function(row) {
+      var titleText = (row.querySelector('.table-title') ? row.querySelector('.table-title').textContent : '').toLowerCase();
+      var descText = (row.querySelector('.table-sub') ? row.querySelector('.table-sub').textContent : '').toLowerCase();
+      var catText = (row.getAttribute('data-category') || (row.querySelector('.cat-chip') ? row.querySelector('.cat-chip').textContent : '')).trim();
+      var ptsText = (row.children[2] ? row.children[2].textContent : '').trim();
+      var visText = (row.getAttribute('data-visible') || '').trim();
+
+      // Combined text for search input matching
+      var fullText = (titleText + ' ' + descText + ' ' + catText.toLowerCase() + ' ' + ptsText).toLowerCase();
+
+      return {
+        row: row,
+        cat: catText,
+        catLower: catText.toLowerCase(),
+        catBase: catText.toLowerCase().replace(' stone', '').trim(),
+        vis: visText,
+        fullText: fullText
+      };
+    });
+
+    function applyFilters() {
+      var q = (searchInput ? searchInput.value : '').toLowerCase().trim();
+      var cat = catSelect ? catSelect.value.trim() : '';
+      var catLower = cat.toLowerCase();
+      var catBase = catLower.replace(' stone', '').trim();
+      var st = statusSelect ? statusSelect.value.trim() : '';
+      var visibleCount = 0;
+
+      var hasActiveFilter = (q !== '' || cat !== '' || st !== '');
+      if (resetBtn) {
+        resetBtn.style.display = hasActiveFilter ? 'inline-flex' : 'none';
+      }
+
+      // Sync active state on category pills
+      pills.forEach(function(pill) {
+        var pillCat = (pill.getAttribute('data-cat') || '').trim();
+        var pillCatBase = pillCat.toLowerCase().replace(' stone', '').trim();
+        var isActive = false;
+        if (cat === '') {
+          isActive = (pillCat === '');
+        } else {
+          isActive = (pillCat === cat || pillCatBase === catBase);
+        }
+        if (isActive) {
+          pill.classList.add('is-active');
+        } else {
+          pill.classList.remove('is-active');
+        }
+      });
+
+      rowData.forEach(function(item) {
+        // 1. Text Query Match
+        var matchesQuery = !q || (item.fullText.indexOf(q) !== -1);
+
+        // 2. Category Match
+        var matchesCat = true;
+        if (cat !== '') {
+          matchesCat = (item.cat === cat || item.catLower === catLower || item.catBase === catBase);
+        }
+
+        // 3. Status Match (visible / hidden)
+        var matchesStatus = true;
+        if (st !== '') {
+          matchesStatus = (item.vis === st);
+        }
+
+        if (matchesQuery && matchesCat && matchesStatus) {
+          item.row.style.display = '';
+          visibleCount++;
+        } else {
+          item.row.style.display = 'none';
+        }
+      });
+
+      if (countEl) {
+        countEl.textContent = 'Showing ' + visibleCount + ' of ' + totalRows + ' challenges' + (hasActiveFilter ? ' (filtered)' : '');
+      }
+
+      if (noMatchesRow) {
+        noMatchesRow.style.display = (visibleCount === 0) ? '' : 'none';
+      }
+    }
+
+    if (searchInput) {
+      searchInput.addEventListener('input', applyFilters);
+    }
+
+    if (catSelect) {
+      catSelect.addEventListener('change', applyFilters);
+    }
+
+    if (statusSelect) {
+      statusSelect.addEventListener('change', applyFilters);
+    }
+
+    pills.forEach(function(pill) {
+      pill.addEventListener('click', function(e) {
+        e.preventDefault();
+        var targetCat = pill.getAttribute('data-cat') || '';
+        if (catSelect) {
+          catSelect.value = targetCat;
+        }
+        applyFilters();
+      });
+    });
+
+    function resetAllFilters() {
+      if (searchInput) searchInput.value = '';
+      if (catSelect) catSelect.value = '';
+      if (statusSelect) statusSelect.value = '';
+      applyFilters();
+      if (searchInput) searchInput.focus();
+    }
+
+    if (resetBtn) {
+      resetBtn.addEventListener('click', resetAllFilters);
+    }
+
+    if (noMatchesResetBtn) {
+      noMatchesResetBtn.addEventListener('click', resetAllFilters);
+    }
+
+    // Initial run
+    applyFilters();
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', setup);
+  } else {
+    setup();
+  }
+})();
+
