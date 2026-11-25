@@ -709,6 +709,31 @@
     <div class="snap-balloon b-gold" style="--l: 95%; --d: 2.7s; --s: 0.92;"></div>
   </div>
 
+  <!-- Surrounding Scattered Memes Layer (Random surrounding placements, no mini descriptions) -->
+  <div class="snap-memes-scatter-layer" id="snapScatterLayer" aria-hidden="true">
+    <div class="snap-scatter-meme scatter-pos-1" style="--base-rot: -6deg;" title="Victory Meme">
+      <img src="{{ url_for('static', filename='img/pin_1.jpg') }}" alt="Meme 1" loading="eager">
+    </div>
+    <div class="snap-scatter-meme scatter-pos-2" style="--base-rot: 5deg;" title="Victory Meme">
+      <img src="{{ url_for('static', filename='img/pin_2.jpg') }}" alt="Meme 2" loading="eager">
+    </div>
+    <div class="snap-scatter-meme scatter-pos-3" style="--base-rot: -4deg;" title="Victory Meme">
+      <img src="{{ url_for('static', filename='img/tony_meme_2.jpg') }}" alt="Meme 3" loading="eager">
+    </div>
+    <div class="snap-scatter-meme scatter-pos-4" style="--base-rot: 6deg;" title="Victory Meme">
+      <img src="{{ url_for('static', filename='img/pin_3.jpg') }}" alt="Meme 4" loading="eager">
+    </div>
+    <div class="snap-scatter-meme scatter-pos-5" style="--base-rot: -5deg;" title="Victory Meme">
+      <img src="{{ url_for('static', filename='img/pin_4.jpg') }}" alt="Meme 5" loading="eager">
+    </div>
+    <div class="snap-scatter-meme scatter-pos-6" style="--base-rot: 4deg;" title="Victory Meme">
+      <img src="{{ url_for('static', filename='img/tony_meme_1.jpg') }}" alt="Meme 6" loading="eager">
+    </div>
+    <div class="snap-scatter-meme scatter-pos-7" style="--base-rot: 2deg;" title="Victory Meme">
+      <img src="{{ url_for('static', filename='img/pin_5.jpg') }}" alt="Meme 7" loading="eager">
+    </div>
+  </div>
+
   <div class="snap-cinematic-stage">
     <div class="snap-vortex-ring" aria-hidden="true"></div>
     <div class="snap-lightning-field" aria-hidden="true"></div>
@@ -748,22 +773,6 @@
         </div>
       </div>
       {% endif %}
-
-      <!-- Humorous Avengers Memes Section -->
-      <div class="snap-memes-grid">
-        <div class="snap-meme-card">
-          <div class="meme-img-wrap">
-            <img src="{{ url_for('static', filename='img/tony_meme_2.jpg') }}" alt="Absolute Cinema" loading="eager">
-          </div>
-          <div class="meme-caption mono">YOUR PERFORMANCE: ABSOLUTE CINEMA</div>
-        </div>
-        <div class="snap-meme-card">
-          <div class="meme-img-wrap">
-            <img src="{{ url_for('static', filename='img/tony_meme_1.jpg') }}" alt="Tony Stark Approved" loading="eager">
-          </div>
-          <div class="meme-caption mono">TONY STARK: "10/10 WOULD HACK AGAIN"</div>
-        </div>
-      </div>
 
       <!-- Humorous Celebration Lore -->
       <p class="snap-modal-body snap-humor-body">

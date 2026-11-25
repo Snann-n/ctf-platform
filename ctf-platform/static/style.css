@@ -5313,20 +5313,91 @@ body.arena-page-v2 main {
 .snap-cinematic-stage {
   position: relative;
   z-index: 10;
-  max-width: 680px;
-  max-height: 92vh;
-  overflow-y: auto;
-  scrollbar-width: thin;
-  scrollbar-color: rgba(228, 182, 91, 0.5) rgba(0, 0, 0, 0.3);
-  width: 100%;
+  width: min(92vw, 580px);
+  max-width: 580px;
+  max-height: 86vh;
+  overflow: hidden; /* strictly no scroll */
   background: rgba(12, 16, 25, 0.96);
   border: 1px solid rgba(246, 210, 103, 0.5);
   border-radius: var(--radius-lg);
-  padding: 30px 26px;
+  padding: clamp(18px, 2.8vh, 28px) clamp(20px, 3.2vw, 32px);
   text-align: center;
   box-shadow: 0 0 70px rgba(228, 182, 91, 0.35), 0 25px 60px rgba(0, 0, 0, 0.95);
   animation: snap-modal-pop 0.4s cubic-bezier(0.16, 1, 0.3, 1) both;
   backdrop-filter: blur(20px);
+}
+
+/* Surrounding Scattered Memes Layer */
+.snap-memes-scatter-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 8;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.snap-scatter-meme {
+  position: absolute;
+  pointer-events: auto;
+  width: clamp(105px, 10.5vw, 155px);
+  border-radius: 12px;
+  background: #0e131d;
+  border: 2px solid rgba(246, 210, 103, 0.45);
+  box-shadow:
+    0 14px 34px rgba(0, 0, 0, 0.75),
+    0 0 20px rgba(246, 210, 103, 0.16);
+  overflow: hidden;
+  cursor: pointer;
+  transition: transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.28s ease, border-color 0.28s ease;
+  animation: memePopIn 0.7s cubic-bezier(0.175, 0.885, 0.32, 1.275) backwards;
+  will-change: transform;
+}
+
+.snap-scatter-meme:hover {
+  transform: scale(1.18) rotate(0deg) !important;
+  z-index: 50 !important;
+  border-color: #ffe08a;
+  box-shadow:
+    0 22px 50px rgba(0, 0, 0, 0.9),
+    0 0 35px rgba(246, 210, 103, 0.55);
+}
+
+.snap-scatter-meme img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1 / 1;
+  object-fit: cover;
+  pointer-events: none;
+}
+
+.snap-scatter-meme.scatter-pos-1 { top: 3.5%; left: 3.5%; --base-rot: -6deg; animation-delay: 0.15s; }
+.snap-scatter-meme.scatter-pos-2 { top: 40%; left: 2.2%; --base-rot: 5deg; animation-delay: 0.25s; }
+.snap-scatter-meme.scatter-pos-3 { bottom: 4%; left: 3.5%; --base-rot: -4deg; animation-delay: 0.35s; }
+.snap-scatter-meme.scatter-pos-4 { top: 3.5%; right: 3.5%; --base-rot: 6deg; animation-delay: 0.20s; }
+.snap-scatter-meme.scatter-pos-5 { top: 40%; right: 2.2%; --base-rot: -5deg; animation-delay: 0.30s; }
+.snap-scatter-meme.scatter-pos-6 { bottom: 4%; right: 3.5%; --base-rot: 4deg; animation-delay: 0.40s; }
+.snap-scatter-meme.scatter-pos-7 { top: 2.5%; left: 50%; transform: translateX(-50%) rotate(2deg); --base-rot: 2deg; animation-delay: 0.45s; }
+
+@keyframes memePopIn {
+  0% {
+    opacity: 0;
+    transform: scale(0.4) rotate(calc(var(--base-rot, 0deg) * 2));
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) rotate(var(--base-rot, 0deg));
+  }
+}
+
+@media (max-width: 900px) {
+  .snap-scatter-meme.scatter-pos-7 { display: none; }
+  .snap-scatter-meme { width: clamp(85px, 12vw, 115px); }
+}
+
+@media (max-width: 600px) {
+  .snap-scatter-meme.scatter-pos-2, .snap-scatter-meme.scatter-pos-5 { display: none; }
+  .snap-scatter-meme { width: 90px; }
 }
 
 /* Floating Confetti Canvas */

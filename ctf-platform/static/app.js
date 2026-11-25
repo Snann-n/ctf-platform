@@ -794,6 +794,16 @@
 
     if (confettiReqId) cancelAnimationFrame(confettiReqId);
     confettiReqId = requestAnimationFrame(draw);
+
+    // Randomize surrounding scattered victory memes
+    var scatterMemes = document.querySelectorAll('.snap-scatter-meme');
+    scatterMemes.forEach(function(el) {
+      var baseRot = parseFloat(getComputedStyle(el).getPropertyValue('--base-rot')) || 0;
+      var jRot = (Math.random() - 0.5) * 8;
+      var jX = (Math.random() - 0.5) * 16;
+      var jY = (Math.random() - 0.5) * 16;
+      el.style.transform = 'translate(' + jX + 'px, ' + jY + 'px) rotate(' + (baseRot + jRot) + 'deg)';
+    });
   }
 
   function stopSnapCelebration() {
