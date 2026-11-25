@@ -358,8 +358,8 @@ DEFAULTS = {
     "event_frozen": "0",  # organizer leaderboard freeze
     "event_freeze_time": "",
     "demo_challenges_seeded": "0",
-    "event_start": "2026-11-26T03:30:00Z",
-    "event_end": "2026-11-26T18:30:00Z",
+    "event_start": "2026-11-26T05:00:00Z",
+    "event_end": "2026-11-26T10:30:00Z",
     "soul_sacrificed_stone": "mind",
     "soul_ova_url": "",
     "soul_ova_filename": "Vormir_RedSkull_Ransomware.ova",
