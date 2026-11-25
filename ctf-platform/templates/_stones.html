@@ -1,11 +1,11 @@
 {# Coordinates calibrated to physical socket rings on 1024px Infinity Gauntlet. #}
 {% set sockets = {'time': (268,470,24,'#22c55e','Time Stone', 'Thumb'), 'power': (405,340,27,'#a855f7','Power Stone', 'Index'), 'space': (492,328,30,'#3b82f6','Space Stone', 'Middle'), 'reality': (592,338,30,'#ef4444','Reality Stone', 'Ring'), 'soul': (678,362,28,'#f97316','Soul Stone', 'Pinky'), 'mind': (530,482,48,'#eab308','Mind Stone', 'Dorsal Core')} %}
 
-<div class="gauntlet-command-pod" id="stone-panel">
+<div class="gauntlet-command-pod{% if stones_complete or user_snapped %} is-complete{% endif %}{% if user_snapped %} is-snapped{% endif %}" id="stone-panel">
   <!-- Gauntlet Stage (1024x1024 Vector Canvas) -->
   <div class="gauntlet-stage" id="gauntlet-stage" data-base-empty="{{ url_for('static', filename='img/gauntlet_empty.png') }}" data-base-overcharge="{{ url_for('static', filename='img/gauntlet_overcharge.png') }}">
     <canvas id="gauntlet-arc-canvas" class="gauntlet-arc-canvas" width="1024" height="1024" aria-hidden="true"></canvas>
-    <img class="gauntlet-image" id="gauntlet-image" src="{{ url_for('static', filename='img/gauntlet_empty.png') }}" width="1024" height="1024" alt="Stark Nano Gauntlet with six interactive stone sockets" fetchpriority="high">
+    <img class="gauntlet-image" id="gauntlet-image" src="{{ url_for('static', filename='img/gauntlet_overcharge.png') if (stones_complete or user_snapped) else url_for('static', filename='img/gauntlet_empty.png') }}" width="1024" height="1024" alt="Stark Nano Gauntlet with six interactive stone sockets" fetchpriority="high">
     
     <svg class="gauntlet-overlay" id="gauntlet-svg-overlay" viewBox="0 0 1024 1024" aria-label="Stone sockets">
       <defs>

@@ -68,11 +68,10 @@ with app.app_context():
         if app.config.get("SQLALCHEMY_DATABASE_URI", "").startswith("sqlite"):
             cursor = dbapi_connection.cursor()
             try:
-                cursor.execute("PRAGMA journal_mode=WAL")
+                cursor.execute("PRAGMA journal_mode=DELETE")
                 cursor.execute("PRAGMA synchronous=NORMAL")
                 cursor.execute("PRAGMA busy_timeout=10000")
                 cursor.execute("PRAGMA cache_size=-64000")
-                cursor.execute("PRAGMA mmap_size=268435456")
                 cursor.execute("PRAGMA temp_store=MEMORY")
             except Exception:
                 pass

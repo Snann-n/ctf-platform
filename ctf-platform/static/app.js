@@ -676,12 +676,17 @@
       snapBtn.classList.toggle('is-ready', isReady);
       var contentSpan = snapBtn.querySelector('.snap-btn-content');
       if (contentSpan) {
+        var isAlreadySnapped = (hero && hero.classList.contains('is-snapped')) || (contentSpan.textContent.indexOf('REPLAY') !== -1);
         if (isReady) {
-          contentSpan.innerHTML = '<svg class="snap-btn-icon" viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M7 2v11h3v9l7-12h-4l4-8z"/></svg><strong>EXECUTE THE SNAP</strong>';
+          contentSpan.innerHTML = '<svg class="snap-btn-icon" viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M7 2v11h3v9l7-12h-4l4-8z"/></svg><strong>' + (isAlreadySnapped ? 'REPLAY THE SNAP' : 'EXECUTE THE SNAP') + '</strong>';
         } else {
           contentSpan.innerHTML = '<svg class="snap-btn-icon" viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z"/></svg><span>MOUNT ALL 6 STONES TO SNAP</span>';
         }
       }
+    }
+
+    if (isReady && hero) {
+      hero.classList.add('is-complete');
     }
 
     if (snapPill) {
@@ -834,7 +839,10 @@
       return;
     }
 
-    // 1. Activate smooth intro transition curtain (energy bloom)
+    // 1. Immediately reset blast overlay and transition curtain so replay begins clear
+    if (blastOverlay) {
+      blastOverlay.className = 'snap-whiteout-blast';
+    }
     if (flashCurtain) {
       flashCurtain.className = 'snap-flash-curtain is-intro';
     }
@@ -915,9 +923,34 @@
       hulkViewport.classList.remove('is-active');
       hulkViewport.hidden = true;
 
+      // Reset blast overlay so future replays start clean
+      if (blastOverlay) {
+        blastOverlay.className = 'snap-whiteout-blast';
+      }
+
       if (gauntletStage) {
         gauntletStage.classList.remove('is-levitating');
         gauntletStage.classList.remove('snap-charging');
+      }
+
+      // Gauntlet state on page is complete and snapped
+      var heroPod = document.getElementById('stone-panel');
+      if (heroPod) {
+        heroPod.classList.add('is-complete');
+        heroPod.classList.add('is-snapped');
+      }
+      if (window.LOSTHALF_GAUNTLET && window.LOSTHALF_GAUNTLET.sync) {
+        window.LOSTHALF_GAUNTLET.sync();
+      }
+
+      // Re-enable snap trigger button on challenges page for replay
+      var mainSnapBtn = document.getElementById('snap-btn');
+      if (mainSnapBtn) {
+        mainSnapBtn.disabled = false;
+        var btnContent = mainSnapBtn.querySelector('.snap-btn-content');
+        if (btnContent) {
+          btnContent.innerHTML = '<svg class="snap-btn-icon" viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M7 2v11h3v9l7-12h-4l4-8z"/></svg><strong>REPLAY THE SNAP</strong>';
+        }
       }
 
       // Display clean Stark OS victory debrief modal beneath whiteout
@@ -947,6 +980,7 @@
 
     function onKeyDown(e) {
       if (e.key === 'Escape') {
+        if (blastOverlay) blastOverlay.className = 'snap-whiteout-blast';
         finishCinematic();
       }
     }
@@ -957,6 +991,7 @@
 
     if (hulkSkip) {
       hulkSkip.onclick = function () {
+        if (blastOverlay) blastOverlay.className = 'snap-whiteout-blast';
         finishCinematic();
       };
     }
@@ -980,6 +1015,9 @@
       if (typeof window.triggerSnapSound === 'function') {
         window.triggerSnapSound();
       }
+
+      // Reset blast overlay
+      if (blastOverlay) blastOverlay.className = 'snap-whiteout-blast';
 
       try {
         var response = await fetch('/api/snap', {
@@ -1019,6 +1057,8 @@
     snapReplayBtn.addEventListener('click', function () {
       if (snapModal) snapModal.hidden = true;
       stopSnapCelebration();
+      if (blastOverlay) blastOverlay.className = 'snap-whiteout-blast';
+      if (flashCurtain) flashCurtain.className = 'snap-flash-curtain is-intro';
       startSnapCinematic(new Date().toISOString());
     });
   }
@@ -1027,6 +1067,8 @@
     snapCloseBtn.addEventListener('click', function () {
       snapModal.hidden = true;
       stopSnapCelebration();
+      if (blastOverlay) blastOverlay.className = 'snap-whiteout-blast';
+      if (flashCurtain) flashCurtain.className = 'snap-flash-curtain';
     });
   }
 
@@ -1809,13 +1851,23 @@
 
   function refreshStoneStates() {
     var sockets = document.querySelectorAll('.gauntlet-socket');
+    var allEarned = true;
+    var socketCount = 0;
     sockets.forEach(function (el) {
       var key = el.dataset.stone;
       if (key && SOCKETS[key]) {
-        stoneStates[key] = el.classList.contains('is-earned');
+        var earned = el.classList.contains('is-earned');
+        stoneStates[key] = earned;
+        socketCount++;
+        if (!earned) allEarned = false;
       }
     });
-    if (hero) isOvercharged = hero.classList.contains('is-complete');
+    if (socketCount === 0) allEarned = false;
+    if (hero) {
+      isOvercharged = allEarned || hero.classList.contains('is-complete');
+    } else {
+      isOvercharged = allEarned;
+    }
     syncChassisImage();
   }
   refreshStoneStates();
@@ -2056,10 +2108,14 @@
   window.LOSTHALF_GAUNTLET = {
     sync: function (payload) {
       if (payload && payload.stones) {
+        var allEarned = true;
         payload.stones.forEach(function (st) {
-          if (SOCKETS[st.key]) stoneStates[st.key] = !!st.unlocked;
+          if (SOCKETS[st.key]) {
+            stoneStates[st.key] = !!st.unlocked;
+            if (!st.unlocked) allEarned = false;
+          }
         });
-        isOvercharged = !!payload.stones_complete;
+        isOvercharged = !!payload.stones_complete || allEarned || (hero && hero.classList.contains('is-complete'));
       } else {
         refreshStoneStates();
       }
