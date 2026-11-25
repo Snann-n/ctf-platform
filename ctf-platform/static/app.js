@@ -853,34 +853,62 @@
       hulkViewport.classList.add('is-active');
     });
 
-    // Attempt video playback with audio
-    try {
-      hulkVideo.currentTime = 0;
-      var p = hulkVideo.play();
-      if (p !== undefined) {
-        p.then(function () {
-          // Dissolve intro curtain smoothly once video frame starts
-          setTimeout(function () {
-            if (flashCurtain && flashCurtain.classList.contains('is-intro')) {
-              flashCurtain.className = 'snap-flash-curtain';
-            }
-          }, 250);
-        }).catch(function () {
-          // Fallback if browser requires user interaction for unmuted
-          hulkVideo.muted = false;
-          hulkVideo.play().catch(function() {});
-          if (flashCurtain) flashCurtain.className = 'snap-flash-curtain';
-        });
-      }
-    } catch (e) {
-      console.warn('Hulk video playback exception:', e);
-      if (flashCurtain) flashCurtain.className = 'snap-flash-curtain';
-    }
-
     var snapBlasted = false;
     var cinematicEnded = false;
+    var playbackStarted = false;
+
+    // Reset video position and prepare clean playback
+    try {
+      hulkVideo.pause();
+      hulkVideo.currentTime = 0;
+    } catch (e) {}
+
+    function startVideoPlayback() {
+      try {
+        var p = hulkVideo.play();
+        if (p !== undefined) {
+          p.then(function () {
+            // Dissolve intro curtain smoothly once video frame starts
+            setTimeout(function () {
+              if (flashCurtain && flashCurtain.classList.contains('is-intro')) {
+                flashCurtain.className = 'snap-flash-curtain';
+              }
+            }, 250);
+          }).catch(function () {
+            // Fallback if browser requires user interaction for unmuted
+            hulkVideo.muted = false;
+            hulkVideo.play().catch(function() {});
+            if (flashCurtain) flashCurtain.className = 'snap-flash-curtain';
+          });
+        }
+      } catch (e) {
+        console.warn('Hulk video playback exception:', e);
+        if (flashCurtain) flashCurtain.className = 'snap-flash-curtain';
+      }
+    }
+
+    // Wait until video has verified reset to beginning before starting playback
+    if (hulkVideo.currentTime <= 0.1) {
+      startVideoPlayback();
+    } else {
+      var onSeeked = function () {
+        hulkVideo.removeEventListener('seeked', onSeeked);
+        startVideoPlayback();
+      };
+      hulkVideo.addEventListener('seeked', onSeeked, { once: true });
+      setTimeout(function () {
+        hulkVideo.removeEventListener('seeked', onSeeked);
+        startVideoPlayback();
+      }, 200);
+    }
 
     function onTimeUpdate() {
+      // Guard against stale timestamp from previous playback
+      if (hulkVideo.currentTime < 1.0) {
+        playbackStarted = true;
+      }
+      if (!playbackStarted) return;
+
       // In the authentic 1080p cut: Hulk puts on Gauntlet & stones ignite (0-4.5s),
       // Hulk endures agony and raises hand (4.5-9.8s), and SNAPS fingers at second 9.85-10.2s
       if (hulkVideo.currentTime >= 9.85 && !snapBlasted) {
@@ -1820,11 +1848,11 @@
 
   // 1. Socket definitions on 1024x1024 chassis coordinates
   var SOCKETS = {
-    time:    { x: 282, y: 472, r: 24, ctrlX: 340, ctrlY: 470, color: '#22c55e', idx: 0 },
-    power:   { x: 401, y: 336, r: 27, ctrlX: 430, ctrlY: 440, color: '#a855f7', idx: 1 },
-    space:   { x: 492, y: 328, r: 30, ctrlX: 500, ctrlY: 430, color: '#3b82f6', idx: 2 },
-    reality: { x: 590, y: 336, r: 29, ctrlX: 570, ctrlY: 430, color: '#ef4444', idx: 3 },
-    soul:    { x: 675, y: 360, r: 27, ctrlX: 630, ctrlY: 445, color: '#f97316', idx: 4 },
+    time:    { x: 282, y: 472, r: 24, ctrlX: 365, ctrlY: 540, color: '#22c55e', idx: 0 },
+    power:   { x: 401, y: 336, r: 27, ctrlX: 435, ctrlY: 415, color: '#a855f7', idx: 1 },
+    space:   { x: 492, y: 328, r: 30, ctrlX: 505, ctrlY: 405, color: '#3b82f6', idx: 2 },
+    reality: { x: 590, y: 336, r: 29, ctrlX: 565, ctrlY: 410, color: '#ef4444', idx: 3 },
+    soul:    { x: 675, y: 360, r: 27, ctrlX: 625, ctrlY: 430, color: '#f97316', idx: 4 },
     mind:    { x: 530, y: 480, r: 48, ctrlX: 530, ctrlY: 480, color: '#eab308', idx: 5 }
   };
   var CORE_X = 530, CORE_Y = 480;
@@ -1833,7 +1861,7 @@
   var stoneStates = {
     time: false, power: false, space: false, reality: false, soul: false, mind: false
   };
-  var isOvercharged = hero ? hero.classList.contains('is-complete') : false;
+  var isOvercharged = hero ? (hero.classList.contains('is-complete') || hero.classList.contains('is-snapped')) : false;
   var currentChassisSrc = '';
 
   function syncChassisImage() {
@@ -1861,10 +1889,12 @@
       }
     });
     if (socketCount === 0) allEarned = false;
-    if (hero) {
-      isOvercharged = allEarned || hero.classList.contains('is-complete');
-    } else {
-      isOvercharged = allEarned;
+    var isSnapped = hero ? (hero.classList.contains('is-snapped') || hero.classList.contains('is-complete')) : false;
+    isOvercharged = allEarned || isSnapped;
+    if (isOvercharged) {
+      for (var k in stoneStates) {
+        stoneStates[k] = true;
+      }
     }
     syncChassisImage();
   }
@@ -1889,7 +1919,7 @@
   }
 
   function drawPlasmaArc(ctx, x0, y0, cx, cy, x1, y1, color, intensity, time) {
-    var STEPS = 14;
+    var STEPS = 16;
     var pts = [];
     for (var j = 0; j <= STEPS; j++) {
       var t = j / STEPS;
@@ -1902,8 +1932,8 @@
       var ny = tx / len;
 
       var envelope = Math.sin(t * Math.PI);
-      var jitter = (Math.random() - 0.5) * 12.0 * envelope * intensity;
-      var pulse = Math.sin(time * 0.012 - t * 8.0) * 3.5 * envelope;
+      var jitter = (Math.random() - 0.5) * 8.0 * envelope * intensity;
+      var pulse = Math.sin(time * 0.012 - t * 8.0) * 3.0 * envelope;
       pts.push({
         x: bx + nx * (jitter + pulse),
         y: by + ny * (jitter + pulse)
@@ -1918,14 +1948,14 @@
     ctx.lineWidth = 3.6;
     ctx.globalAlpha = 0.75 * intensity;
     ctx.shadowColor = color;
-    ctx.shadowBlur = 8;
+    ctx.shadowBlur = 10;
     ctx.stroke();
 
     // Electric core filament
     ctx.strokeStyle = '#ffffff';
     ctx.lineWidth = 1.2;
     ctx.globalAlpha = 0.95 * intensity;
-    ctx.shadowBlur = 0;
+    ctx.shadowBlur = 2;
     ctx.stroke();
 
     // Traveling spark packet
@@ -1936,7 +1966,7 @@
     ctx.arc(pbx, pby, 3.5, 0, Math.PI * 2);
     ctx.fillStyle = '#ffffff';
     ctx.shadowColor = color;
-    ctx.shadowBlur = 6;
+    ctx.shadowBlur = 8;
     ctx.globalAlpha = 0.95 * intensity;
     ctx.fill();
     ctx.restore();
@@ -2047,17 +2077,41 @@
       arcCtx.restore();
     });
 
+    // Active conduit arcs connecting finger stones to Mind core
+    var conduitKeys = ['time', 'power', 'space', 'reality', 'soul'];
+    conduitKeys.forEach(function (sk) {
+      if (stoneStates[sk]) {
+        var s = SOCKETS[sk];
+        drawPlasmaArc(arcCtx, s.x, s.y, s.ctrlX, s.ctrlY, CORE_X, CORE_Y, s.color, 1.0, elapsed * 1000);
+      }
+    });
+
+    // Harmonic arcs bridging adjacent knuckles
+    var knucklePairs = [
+      ['time', 'power', '#a855f7'],
+      ['power', 'space', '#3b82f6'],
+      ['space', 'reality', '#ef4444'],
+      ['reality', 'soul', '#f97316']
+    ];
+    knucklePairs.forEach(function (pair) {
+      if (isOvercharged || (stoneStates[pair[0]] && stoneStates[pair[1]])) {
+        drawKnuckleArc(arcCtx, SOCKETS[pair[0]], SOCKETS[pair[1]], pair[2], isOvercharged ? 0.85 : 0.65, elapsed * 1000);
+      }
+    });
+
     // Overcharge Mind core cosmic pulse (clean movie-accurate radiance)
     if (isOvercharged) {
-      shockwaveRadius += 1.2;
-      if (shockwaveRadius > 85) shockwaveRadius = 8;
-      var swAlpha = (1.0 - (shockwaveRadius - 8) / 77.0) * 0.3;
+      shockwaveRadius += 1.4;
+      if (shockwaveRadius > 90) shockwaveRadius = 8;
+      var swAlpha = (1.0 - (shockwaveRadius - 8) / 82.0) * 0.45;
       arcCtx.save();
       arcCtx.beginPath();
       arcCtx.arc(CORE_X, CORE_Y, SOCKETS.mind.r + shockwaveRadius, 0, Math.PI * 2);
       arcCtx.strokeStyle = '#facc15';
-      arcCtx.lineWidth = 1.6;
+      arcCtx.lineWidth = 2.0;
       arcCtx.globalAlpha = swAlpha;
+      arcCtx.shadowColor = '#eab308';
+      arcCtx.shadowBlur = 12;
       arcCtx.stroke();
       arcCtx.restore();
     }
@@ -2099,7 +2153,13 @@
             if (!st.unlocked) allEarned = false;
           }
         });
-        isOvercharged = !!payload.stones_complete || allEarned || (hero && hero.classList.contains('is-complete'));
+        var isSnapped = hero ? (hero.classList.contains('is-snapped') || hero.classList.contains('is-complete')) : false;
+        isOvercharged = !!payload.stones_complete || allEarned || isSnapped;
+        if (isOvercharged) {
+          for (var k in stoneStates) {
+            stoneStates[k] = true;
+          }
+        }
       } else {
         refreshStoneStates();
       }
