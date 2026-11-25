@@ -28,9 +28,59 @@
   <a href="{{ url_for('admin_soul_stone') }}" class="btn small primary">Manage Soul Stone &amp; Altar &rarr;</a>
 </div>
 
+<!-- Admin Challenge Filtration Suite -->
+<div class="panel admin-filter-panel">
+  <div class="admin-filter-bar">
+    <div class="filter-search-wrap">
+      <svg class="search-icon" viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
+      <input type="text" id="admin-ch-search" class="admin-filter-input mono" placeholder="Search by title, description, or points..." autocomplete="off">
+    </div>
+
+    <div class="filter-controls-group">
+      <select id="admin-ch-cat" class="admin-filter-select mono" aria-label="Filter by Category">
+        <option value="">All Categories</option>
+        {% for cat in ['Space Stone', 'Power Stone', 'Reality Stone', 'Mind Stone', 'Soul Stone', 'Time Stone'] %}
+        <option value="{{ cat }}">{{ cat }}</option>
+        {% endfor %}
+      </select>
+
+      <select id="admin-ch-status" class="admin-filter-select mono" aria-label="Filter by Visibility">
+        <option value="">All Statuses</option>
+        <option value="visible">Visible Only</option>
+        <option value="hidden">Hidden Only</option>
+      </select>
+
+      <button type="button" id="admin-ch-reset" class="btn small outline" style="display: none;">Reset Filters</button>
+    </div>
+  </div>
+
+  <!-- Category Quick Pills -->
+  <div class="admin-cat-pills-row mono">
+    <button type="button" class="cat-pill is-active" data-cat="">All ({{ items|length }})</button>
+    {% for s in [
+      ('Space Stone', '#3b82f6'),
+      ('Power Stone', '#a855f7'),
+      ('Reality Stone', '#ef4444'),
+      ('Mind Stone', '#eab308'),
+      ('Soul Stone', '#f97316'),
+      ('Time Stone', '#22c55e')
+    ] %}
+    {% set cat_items = items|selectattr('category', 'equalto', s[0])|list %}
+    <button type="button" class="cat-pill" data-cat="{{ s[0] }}" style="--cat-color: {{ s[1] }};">
+      <span class="cat-dot" style="background: {{ s[1] }};"></span>
+      {{ s[0].replace(' Stone', '') }} ({{ cat_items|length }})
+    </button>
+    {% endfor %}
+  </div>
+
+  <div class="admin-filter-status mono">
+    <span id="admin-filter-count">Showing {{ items|length }} of {{ items|length }} challenges</span>
+  </div>
+</div>
+
 <div class="panel table-wrap">
   {% if items %}
-  <table class="data-table">
+  <table class="data-table" id="admin-challenges-table">
     <thead>
       <tr>
         <th>Challenge</th>
@@ -45,7 +95,13 @@
     </thead>
     <tbody>
     {% for c in items %}
-      <tr>
+      <tr class="admin-ch-row"
+          data-title="{{ c.title|lower }}"
+          data-desc="{{ (c.description or '')|lower }}"
+          data-points="{{ c.points }}"
+          data-category="{{ c.category }}"
+          data-visible="{{ 'visible' if c.visible else 'hidden' }}"
+          data-state="{{ c.state }}">
         <td>
           <span class="table-title">{{ c.title }}</span>
           {% if c.description %}<span class="table-sub">{{ c.description|truncate(70) }}</span>{% endif %}
@@ -93,6 +149,12 @@
         </td>
       </tr>
     {% endfor %}
+      <tr id="admin-no-matches" style="display: none;">
+        <td colspan="8" class="empty-cell muted mono" style="text-align: center; padding: 36px 16px;">
+          <div style="font-size: 1.1rem; margin-bottom: 8px;">No challenges match the active filters.</div>
+          <button type="button" class="btn small" onclick="document.getElementById('admin-ch-reset').click()">Clear All Filters</button>
+        </td>
+      </tr>
     </tbody>
   </table>
   {% else %}
@@ -104,4 +166,100 @@
   </div>
   {% endif %}
 </div>
+
+<script>
+(function() {
+  var searchInput = document.getElementById('admin-ch-search');
+  var catSelect = document.getElementById('admin-ch-cat');
+  var statusSelect = document.getElementById('admin-ch-status');
+  var resetBtn = document.getElementById('admin-ch-reset');
+  var countEl = document.getElementById('admin-filter-count');
+  var noMatchesRow = document.getElementById('admin-no-matches');
+  var pills = document.querySelectorAll('.admin-cat-pills-row .cat-pill');
+  var rows = document.querySelectorAll('.admin-ch-row');
+  var totalRows = rows.length;
+
+  if (!rows.length) return;
+
+  function applyFilters() {
+    var q = (searchInput ? searchInput.value : '').toLowerCase().trim();
+    var cat = catSelect ? catSelect.value : '';
+    var st = statusSelect ? statusSelect.value : '';
+    var visibleCount = 0;
+
+    var hasActiveFilter = q !== '' || cat !== '' || st !== '';
+    if (resetBtn) {
+      resetBtn.style.display = hasActiveFilter ? 'inline-flex' : 'none';
+    }
+
+    // Update active pill state
+    pills.forEach(function(pill) {
+      if (pill.getAttribute('data-cat') === cat) {
+        pill.classList.add('is-active');
+      } else {
+        pill.classList.remove('is-active');
+      }
+    });
+
+    rows.forEach(function(row) {
+      var rTitle = row.getAttribute('data-title') || '';
+      var rDesc = row.getAttribute('data-desc') || '';
+      var rPts = row.getAttribute('data-points') || '';
+      var rCat = row.getAttribute('data-category') || '';
+      var rVis = row.getAttribute('data-visible') || '';
+
+      var matchesQuery = !q || (rTitle.indexOf(q) !== -1 || rDesc.indexOf(q) !== -1 || rPts.indexOf(q) !== -1);
+      var matchesCat = !cat || (rCat === cat);
+      var matchesStatus = !st || (rVis === st);
+
+      if (matchesQuery && matchesCat && matchesStatus) {
+        row.style.display = '';
+        visibleCount++;
+      } else {
+        row.style.display = 'none';
+      }
+    });
+
+    if (countEl) {
+      countEl.textContent = 'Showing ' + visibleCount + ' of ' + totalRows + ' challenges' + (hasActiveFilter ? ' (filtered)' : '');
+    }
+
+    if (noMatchesRow) {
+      noMatchesRow.style.display = (visibleCount === 0) ? '' : 'none';
+    }
+  }
+
+  if (searchInput) {
+    searchInput.addEventListener('input', applyFilters);
+  }
+
+  if (catSelect) {
+    catSelect.addEventListener('change', function() {
+      applyFilters();
+    });
+  }
+
+  if (statusSelect) {
+    statusSelect.addEventListener('change', applyFilters);
+  }
+
+  pills.forEach(function(pill) {
+    pill.addEventListener('click', function() {
+      var targetCat = pill.getAttribute('data-cat');
+      if (catSelect) catSelect.value = targetCat;
+      applyFilters();
+    });
+  });
+
+  if (resetBtn) {
+    resetBtn.addEventListener('click', function() {
+      if (searchInput) searchInput.value = '';
+      if (catSelect) catSelect.value = '';
+      if (statusSelect) statusSelect.value = '';
+      applyFilters();
+      if (searchInput) searchInput.focus();
+    });
+  }
+})();
+</script>
 {% endblock %}
