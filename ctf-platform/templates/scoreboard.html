@@ -8,7 +8,9 @@
     <p class="muted page-sub">Live ranking of every {{ 'team' if team_mode else 'player' }} in the arena.</p>
   </div>
   <div class="row actions-row">
-    {% if scoreboard_visible %}
+    {% if event_frozen %}
+    <span class="tag warn" title="Scoreboard is frozen. Solves after freeze time are recorded in secret.">❄️ Frozen</span>
+    {% elif scoreboard_visible %}
     <span class="tag on"><span class="live-dot" aria-hidden="true"></span> Live</span>
     {% else %}
     <span class="tag warn">Hidden from players</span>
@@ -16,6 +18,21 @@
     <span class="tag">{{ rows|length }} {{ 'team' if team_mode else 'player' }}{{ '' if rows|length == 1 else 's' }}</span>
   </div>
 </section>
+
+{% if event_frozen %}
+<div class="notice">
+  <span class="notice-icon" aria-hidden="true">&#10052;</span>
+  <div>
+    <b>Scoreboard is frozen.</b>
+    {% if me and me.is_admin %}
+    <span class="muted">Public standings are frozen. As an admin, you are previewing real-time standings.</span>
+    <a href="{{ url_for('admin_settings') }}">Manage freeze settings</a>
+    {% else %}
+    <span class="muted">Rankings are locked to keep the suspense! Solves submitted now are still recorded and counted toward your final score.</span>
+    {% endif %}
+  </div>
+</div>
+{% endif %}
 
 {% if not scoreboard_visible and me and me.is_admin %}
 <div class="notice">
