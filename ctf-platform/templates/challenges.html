@@ -383,8 +383,8 @@
 
                   <!-- Guide Note -->
                   <div class="appliance-advisory mono">
-                    <span class="advisory-icon" aria-hidden="true">💡</span>
-                    <span>Per Rule 5, the Soul Stone trial is restricted to one designated operative per team. Your {{ sacrificed_stone_info.name }} Stone remains sacrificed until the ransomware decryptor is reversed and the flag is submitted below to restore your stone.</span>
+                    <span class="advisory-icon" aria-hidden="true">⚖️</span>
+                    <span><strong>SACRIFICE IN EFFECT:</strong> Your {{ sacrificed_stone_info.name }} Stone is held in escrow at the Altar while your designated operative tackles the ransomware VM. Once the decryptor is cracked and the flag is submitted below, your {{ sacrificed_stone_info.name }} Stone is immediately restored and the Soul Stone is permanently claimed!</span>
                   </div>
 
                   <!-- Dedicated In-Pod Flag Submission Bar for Soul Stone -->
@@ -432,8 +432,13 @@
                     <div class="vormir-lore-copy">
                       <h4 class="vormir-lore-title mono">A SOUL FOR A SOUL // RULE 5 DIRECTIVE</h4>
                       <p class="vormir-lore-text">
-                        Per Rule 5 of Tournament Directives, only <strong>one designated member per team</strong> may attempt the Soul Stone trial. To unlock the ransomware appliance (.OVA), your team must sacrifice your <strong>{{ sacrificed_stone_info.name }} Stone</strong>. Reversing the ransomware decryptor and submitting the recovered flag will restore your sacrificed stone and permanently secure the Soul Stone.
+                        To unlock and download the confidential Ransomware VM (.OVA), your team must temporarily surrender your <strong>{{ sacrificed_stone_info.name }} Stone</strong> to the Altar.
                       </p>
+                      <div class="sacrifice-mechanism-box mono">
+                        <div class="mech-step"><strong>1. Surrender:</strong> Clicking sacrifice below temporarily removes your {{ sacrificed_stone_info.name }} Stone from your active Gauntlet and unlocks the VM appliance download.</div>
+                        <div class="mech-step"><strong>2. Solo Trial:</strong> Per Rule 5, exactly <strong>1 designated operative</strong> from your team must analyze the VM and reverse the ransomware encryptor/decryptor.</div>
+                        <div class="mech-step"><strong>3. Complete Restoration:</strong> Submitting the recovered flag immediately restores your {{ sacrificed_stone_info.name }} Stone <em>AND</em> permanently mounts the <strong>Soul Stone</strong> onto your Gauntlet!</div>
+                      </div>
                     </div>
                   </div>
 
@@ -473,11 +478,11 @@
                 <div class="vormir-sealed-info">
                   <h4 class="vormir-title mono">THE ALTAR OF VORMIR</h4>
                   <p class="vormir-desc">
-                    Unlock at least one foundational stone (Space, Power, Reality, or Mind) to access the Altar of Vormir. Per Rule 5, the Soul Stone trial is restricted to one designated member per team.
+                    The Altar of Vormir demands a tribute before yielding its trial. You must capture at least one foundational stone (Space, Power, Reality, or Mind) to unlock the Altar. Once unlocked, your team will temporarily surrender that stone to access the Ransomware VM. Reversing the ransomware decryptor and submitting the flag will restore your sacrificed stone and permanently secure the Soul Stone.
                   </p>
                   <div class="altar-simple-requirement mono">
                     <span class="req-label">REQUIREMENT:</span>
-                    <span class="req-value">Unlock 1 stone to proceed · <strong>0 / 1 unlocked</strong></span>
+                    <span class="req-value">Unlock 1 foundational stone to proceed · <strong>0 / 1 unlocked</strong></span>
                   </div>
                 </div>
               </div>
