@@ -5377,7 +5377,7 @@ body.arena-page-v2 main {
 .snap-scatter-meme.scatter-pos-4 { top: 3.5%; right: 3.5%; --base-rot: 6deg; animation-delay: 0.20s; }
 .snap-scatter-meme.scatter-pos-5 { top: 40%; right: 2.2%; --base-rot: -5deg; animation-delay: 0.30s; }
 .snap-scatter-meme.scatter-pos-6 { bottom: 4%; right: 3.5%; --base-rot: 4deg; animation-delay: 0.40s; }
-.snap-scatter-meme.scatter-pos-7 { top: 2.5%; left: 50%; transform: translateX(-50%) rotate(2deg); --base-rot: 2deg; animation-delay: 0.45s; }
+.snap-scatter-meme.scatter-pos-7 { bottom: 2.5%; left: 50%; transform: translateX(-50%) rotate(2deg); --base-rot: 2deg; animation-delay: 0.45s; }
 
 @keyframes memePopIn {
   0% {
