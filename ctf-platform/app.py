@@ -1282,7 +1282,7 @@ def register():
         return redirect(url_for("login"))
     if request.method == "POST":
         client_ip = get_client_ip()
-        allowed_reg, retry_reg = allow_rate_limit("register:" + client_ip, 5, 600)
+        allowed_reg, retry_reg = allow_rate_limit("register:" + client_ip, 60, 600)
         if not allowed_reg:
             flash(f"Too many registration attempts. Please wait {retry_reg} seconds.", "error")
             resp = make_response(render_template("register.html", form=request.form), 429)
@@ -1522,8 +1522,8 @@ def submit(cid):
             retry_after=wait_user
         ), 429
 
-    # 3. Per-IP limit: max 20 attempts per 60 seconds
-    ok_ip, wait_ip = allow_rate_limit(f"flag_ip:{client_ip}", 20, 60)
+    # 3. Per-IP limit: max 120 attempts per 60 seconds (accommodates shared campus / lab NAT)
+    ok_ip, wait_ip = allow_rate_limit(f"flag_ip:{client_ip}", 120, 60)
     if not ok_ip:
         return jsonify(
             status="ratelimit",
