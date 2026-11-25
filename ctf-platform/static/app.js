@@ -1848,11 +1848,11 @@
 
   // 1. Socket definitions on 1024x1024 chassis coordinates
   var SOCKETS = {
-    time:    { x: 282, y: 472, r: 24, ctrlX: 365, ctrlY: 540, color: '#22c55e', idx: 0 },
-    power:   { x: 401, y: 336, r: 27, ctrlX: 435, ctrlY: 415, color: '#a855f7', idx: 1 },
+    time:    { x: 260, y: 470, r: 24, ctrlX: 370, ctrlY: 485, color: '#22c55e', idx: 0 },
+    power:   { x: 401, y: 336, r: 27, ctrlX: 440, ctrlY: 415, color: '#a855f7', idx: 1 },
     space:   { x: 492, y: 328, r: 30, ctrlX: 505, ctrlY: 405, color: '#3b82f6', idx: 2 },
-    reality: { x: 590, y: 336, r: 29, ctrlX: 565, ctrlY: 410, color: '#ef4444', idx: 3 },
-    soul:    { x: 675, y: 360, r: 27, ctrlX: 625, ctrlY: 430, color: '#f97316', idx: 4 },
+    reality: { x: 590, y: 336, r: 29, ctrlX: 570, ctrlY: 410, color: '#ef4444', idx: 3 },
+    soul:    { x: 675, y: 360, r: 27, ctrlX: 630, ctrlY: 430, color: '#f97316', idx: 4 },
     mind:    { x: 530, y: 480, r: 48, ctrlX: 530, ctrlY: 480, color: '#eab308', idx: 5 }
   };
   var CORE_X = 530, CORE_Y = 480;
@@ -1972,10 +1972,6 @@
     ctx.restore();
   }
 
-  function drawKnuckleArc(ctx, s1, s2, color, intensity, time) {
-    drawPlasmaArc(ctx, s1.x, s1.y, (s1.x + s2.x) / 2, (s1.y + s2.y) / 2 - 22, s2.x, s2.y, color, intensity, time);
-  }
-
   // 3. Parallax, Hover Tracking & Spring Physics
   var currentTiltX = 0, currentTiltY = 0;
   var targetTiltX = 0, targetTiltY = 0;
@@ -2077,25 +2073,12 @@
       arcCtx.restore();
     });
 
-    // Active conduit arcs connecting finger stones to Mind core
+    // 3. All stones connect directly to the main Mind Stone core on the backhand of the gauntlet
     var conduitKeys = ['time', 'power', 'space', 'reality', 'soul'];
     conduitKeys.forEach(function (sk) {
       if (stoneStates[sk]) {
         var s = SOCKETS[sk];
         drawPlasmaArc(arcCtx, s.x, s.y, s.ctrlX, s.ctrlY, CORE_X, CORE_Y, s.color, 1.0, elapsed * 1000);
-      }
-    });
-
-    // Harmonic arcs bridging adjacent knuckles
-    var knucklePairs = [
-      ['time', 'power', '#a855f7'],
-      ['power', 'space', '#3b82f6'],
-      ['space', 'reality', '#ef4444'],
-      ['reality', 'soul', '#f97316']
-    ];
-    knucklePairs.forEach(function (pair) {
-      if (isOvercharged || (stoneStates[pair[0]] && stoneStates[pair[1]])) {
-        drawKnuckleArc(arcCtx, SOCKETS[pair[0]], SOCKETS[pair[1]], pair[2], isOvercharged ? 0.85 : 0.65, elapsed * 1000);
       }
     });
 
