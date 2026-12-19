@@ -1,0 +1,21 @@
+# Local data and scratch work
+backups/
+scratch/
+downloaded_challenges/
+gdrive_upload_staging/
+pre_pentest_backup_*/
+
+# Archives and local databases
+*.zip
+*.db
+*.sqlite*
+
+# Runtime and local environment files
+edge_*/
+venv/
+__pycache__/
+.env
+
+# User uploaded or backup assets
+**/static/img/original_backups/
+**/static/uploads/challenges/*

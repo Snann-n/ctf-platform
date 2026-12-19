@@ -4,19 +4,25 @@ services:
     container_name: losthalf-ctf
     restart: unless-stopped
     ports:
-      - "4002:4002"
+      - "${PORT:-4002}:${PORT:-4002}"
     environment:
       - PYTHONUNBUFFERED=1
-      - HOST=0.0.0.0
-      - PORT=4002
-      - USE_WAITRESS=1
-      - WAITRESS_THREADS=32
+      - HOST=${HOST:-0.0.0.0}
+      - PORT=${PORT:-4002}
+      - USE_WAITRESS=${USE_WAITRESS:-1}
+      - WAITRESS_THREADS=${WAITRESS_THREADS:-32}
+      - SECRET_KEY=${SECRET_KEY:-}
+      - ADMIN_USER=${ADMIN_USER:-admin}
+      - ADMIN_PASS=${ADMIN_PASS:-}
+      - ADMIN_EMAIL=${ADMIN_EMAIL:-admin@localhost.local}
+      - HTTPS=${HTTPS:-0}
+      - DISABLE_DEMO_CHALLENGES=${DISABLE_DEMO_CHALLENGES:-0}
     volumes:
       - ./instance:/app/instance
       - ./static/uploads:/app/static/uploads
       - ./static/video:/app/static/video
     healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:4002/api/live-stats"]
+      test: ["CMD", "curl", "-f", "http://localhost:${PORT:-4002}/api/live-stats"]
       interval: 30s
       timeout: 5s
       retries: 3

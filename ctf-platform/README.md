@@ -37,7 +37,7 @@ pip install -r requirements.txt
 python app.py
 ```
 
-Open http://127.0.0.1:4001 (the port can be changed with `PORT`).
+Open http://127.0.0.1:4002 (the port can be changed with `PORT`).
 
 On first run an admin account is created and its password is printed in the terminal.
 Pick your own with environment variables:
@@ -45,6 +45,14 @@ Pick your own with environment variables:
 ```bash
 ADMIN_USER=nihal ADMIN_PASS='a-strong-password' python app.py
 ```
+
+`SECRET_KEY` controls Flask session signing. When it is unset, the app creates
+and reuses `instance/secret.key`. Set `ADMIN_USER`, `ADMIN_PASS`, and
+`ADMIN_EMAIL` before the first launch to choose the initial administrator;
+`ADMIN_PASS` is only used when no administrator exists yet. See `.env.example`
+for supported settings. Docker Compose reads these values from its environment,
+so copy `.env.example` to `.env` in `ctf-platform/` and set the values before
+running `docker compose up --build`.
 
 ## User mode and team mode
 
